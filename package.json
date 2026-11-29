@@ -3,18 +3,25 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "build:css": "node -e 'const postcss = require(\"postcss\"); const tailwind = require(\"@tailwindcss/postcss\"); const fs = require(\"fs\"); const css = fs.readFileSync(\"app/globals.css\", \"utf8\"); postcss([tailwind({ base: process.cwd() })]).process(css, { from: \"app/globals.css\" }).then(res => fs.writeFileSync(\"app/compiled.css\", res.css));'",
+    "dev": "npm run build:css && next dev --webpack",
+    "build": "npm run build:css && next build --webpack",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "@tailwindcss/postcss": "^4.3.5",
+    "canvas-confetti": "^1.9.4",
+    "lucide-react": "^1.79.0",
     "next": "16.4.6",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
