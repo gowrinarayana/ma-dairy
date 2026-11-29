@@ -27,31 +27,6 @@ export default function CustomerHome({ onSelectProduct, onNavigateTab }: Custome
 
   return (
     <div className="space-y-6 pb-12 w-full">
-      {/* Top Banner on Mobile & Laptop */}
-      <div className="bg-emerald-50/90 border border-emerald-200 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs sm:text-sm shadow-xs w-full">
-        <div className="flex items-center gap-2.5">
-          <span className="relative flex h-2.5 w-2.5 shrink-0">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600"></span>
-          </span>
-          <div>
-            <p className="font-black text-emerald-950 text-xs sm:text-base leading-tight">Milked Fresh Today at 4:30 AM</p>
-            <p className="text-[11px] sm:text-xs text-emerald-800 font-medium">
-              Chilled to 4°C • Zero adulteration • 250ml to 3 Litres!
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center self-start sm:self-center gap-2">
-          <span className="bg-amber-100 text-amber-950 border border-amber-300 font-black text-[10px] sm:text-xs px-2.5 py-1 rounded-xl flex items-center gap-1">
-            <Clock className="w-3 h-3 text-amber-700" />
-            <span>Morning Slot Cut-off: 10:00 PM</span>
-          </span>
-          <span className="bg-emerald-700 text-white font-black text-[11px] sm:text-xs px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl shadow-xs shrink-0">
-            Farm Dispatch Active 🟢
-          </span>
-        </div>
-      </div>
-
       {/* Hero Welcome Banner - FULL WIDTH */}
       <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-950 text-white p-5 sm:p-10 shadow-xl w-full">
         <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-15 bg-[radial-gradient(circle_at_center,white_10%,transparent_70%)] pointer-events-none" />

@@ -1773,9 +1773,6 @@
   .opacity-60 {
     opacity: 60%;
   }
-  .opacity-75 {
-    opacity: 75%;
-  }
   .opacity-80 {
     opacity: 80%;
   }
@@ -2373,9 +2370,6 @@
     .sm\:p-10 {
       padding: calc(var(--spacing) * 10);
     }
-    .sm\:px-3\.5 {
-      padding-inline: calc(var(--spacing) * 3.5);
-    }
     .sm\:px-4 {
       padding-inline: calc(var(--spacing) * 4);
     }
@@ -2387,9 +2381,6 @@
     }
     .sm\:py-1 {
       padding-block: var(--spacing);
-    }
-    .sm\:py-1\.5 {
-      padding-block: calc(var(--spacing) * 1.5);
     }
     .sm\:py-2\.5 {
       padding-block: calc(var(--spacing) * 2.5);
