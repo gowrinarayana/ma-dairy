@@ -15,7 +15,9 @@ export const metadata: Metadata = {
   title: "MA Dairy Farms | Fresh Milk Delivery & Farm ERP",
   description: "Farm-fresh Desi Gir Cow A2 Milk, Murrah Buffalo Milk, Bilona Ghee and Paneer. Instant 35-min delivery, morning schedules, daily subscriptions & farm management.",
   icons: {
-    icon: "/favicon.ico",
+    icon: "/images/ma-logo.png",
+    shortcut: "/images/ma-logo.png",
+    apple: "/images/ma-logo.png",
   },
 };
 

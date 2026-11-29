@@ -80,7 +80,17 @@ export default function Navbar({ onOpenCart }: NavbarProps) {
         <div className="flex items-center justify-between h-16 sm:h-20 gap-2 sm:gap-4 w-full">
           {/* Logo & Brand Identity */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <Link href="/" className="cursor-pointer flex items-center gap-2 sm:gap-3 min-w-0">
+            <Link
+              href={isAdmin ? '/admin' : isDelivery ? '/delivery' : '/'}
+              onClick={(e) => {
+                const targetHref = isAdmin ? '/admin' : isDelivery ? '/delivery' : '/';
+                if (pathname === targetHref) {
+                  e.preventDefault();
+                  window.location.reload();
+                }
+              }}
+              className="cursor-pointer flex items-center gap-2 sm:gap-3 min-w-0"
+            >
               <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white border border-amber-200/60 p-0.5 sm:p-1 flex items-center justify-center font-black shadow-sm shrink-0 relative overflow-hidden">
                 <Image
                   src="/images/ma-logo.png"
