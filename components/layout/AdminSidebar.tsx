@@ -32,7 +32,7 @@ export default function AdminSidebar() {
 
   const links = [
     { href: '/admin', label: 'Overview & Metrics', icon: LayoutDashboard },
-    { href: '/admin/orders', label: 'Route Dispatch', icon: Truck, badge: pendingInstantCount },
+    { href: '/admin/orders', label: 'Route Dispatch', icon: Truck },
     { href: '/admin/subscriptions', label: 'Customer Subscriptions', icon: CalendarCheck2, badge: activeSubsCount },
     { href: '/admin/riders', label: 'Fleet & Delivery Boys', icon: Bike },
     { href: '/admin/products', label: 'Products & Pricing', icon: Package },

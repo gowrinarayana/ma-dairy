@@ -23,7 +23,7 @@ export default function AdminNav() {
 
   const tabs = [
     { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/admin/orders', label: 'Route Dispatch', icon: Truck, badge: pendingInstantCount },
+    { href: '/admin/orders', label: 'Route Dispatch', icon: Truck },
     { href: '/admin/subscriptions', label: 'Subscriptions', icon: CalendarCheck2, badge: activeSubsCount },
     { href: '/admin/riders', label: 'Delivery Boys', icon: Bike },
     { href: '/admin/products', label: 'Products & Catalog', icon: Package },
