@@ -343,6 +343,21 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
             };
             setCustomerProfile(updated);
             saveState('ma_dairy_customer_profile_v3', updated);
+            if (updated.isLoggedIn && updated.phone) {
+              const cleanP = updated.phone.replace(/\D/g, '').slice(-10);
+              setRegisteredCustomers((custList) => {
+                const nextList = custList.map((c) => {
+                  if (c.phone && c.phone.replace(/\D/g, '').slice(-10) === cleanP) {
+                    const nextCust = { ...c, streetAddress: fullAddr, latitude, longitude };
+                    dbUpsertCustomer(nextCust);
+                    return nextCust;
+                  }
+                  return c;
+                });
+                saveState('ma_dairy_registered_customers_v3', nextList);
+                return nextList;
+              });
+            }
             return;
           }
         } catch (err) {
@@ -472,6 +487,7 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
           .on('postgres_changes', { event: '*', schema: 'public', table: 'cattle' }, syncFromSupabase)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'milk_yield_logs' }, syncFromSupabase)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_stock' }, syncFromSupabase)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'customers' }, syncFromSupabase)
           .subscribe()
       : null;
 
