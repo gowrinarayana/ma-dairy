@@ -278,18 +278,23 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
             <div className="grid grid-cols-3 gap-2 bg-gray-100 p-1 rounded-2xl">
               <button
                 type="button"
-                onClick={() => setMode('instant')}
+                disabled={!isInstantAvailable}
+                onClick={() => isInstantAvailable && setMode('instant')}
                 className={`py-2.5 px-2 rounded-xl text-xs font-black flex flex-col items-center gap-1 transition ${
-                  mode === 'instant'
+                  !isInstantAvailable
+                    ? 'opacity-50 cursor-not-allowed text-gray-400'
+                    : mode === 'instant'
                     ? 'bg-white text-emerald-950 shadow-md ring-1 ring-emerald-500/20'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
                 <div className="flex items-center gap-1">
-                  <Zap className={`w-4 h-4 ${mode === 'instant' ? 'text-amber-500 fill-amber-500' : 'text-gray-400'}`} />
+                  <Zap className={`w-4 h-4 ${!isInstantAvailable ? 'text-gray-400' : mode === 'instant' ? 'text-amber-500 fill-amber-500' : 'text-gray-400'}`} />
                   <span>Instant</span>
                 </div>
-                <span className="text-[10px] text-amber-700 font-bold">35 Mins</span>
+                <span className={`text-[10px] font-bold ${isInstantAvailable ? 'text-amber-700' : 'text-rose-500'}`}>
+                  {isInstantAvailable ? '35 Mins' : 'Unavailable'}
+                </span>
               </button>
 
               <button

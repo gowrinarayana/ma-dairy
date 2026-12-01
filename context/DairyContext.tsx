@@ -489,6 +489,7 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
           .on('postgres_changes', { event: '*', schema: 'public', table: 'milk_yield_logs' }, syncFromSupabase)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_stock' }, syncFromSupabase)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'customers' }, syncFromSupabase)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'farm_settings' }, syncFromSupabase)
           .subscribe()
       : null;
 

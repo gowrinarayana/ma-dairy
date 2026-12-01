@@ -41,6 +41,11 @@ export default function CartDrawer({ isOpen, onClose, onOrderPlaced }: CartDrawe
   const handleCheckout = () => {
     if (cart.length === 0) return;
 
+    if (instantItems.length > 0 && farmSettings.instantDeliveryAvailable === false) {
+      setCheckoutError('Instant 35-Min Delivery is currently Not Available. Please remove instant items or use Scheduled delivery.');
+      return;
+    }
+
     if (!hasValidProfile) {
       setCheckoutError('Please login or register your Account & Delivery Address before placing an order.');
       return;
