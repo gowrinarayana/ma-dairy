@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useDairy } from '@/context/DairyContext';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, matchesOrderDate } from '@/lib/utils';
 import { Order, OrderStatus, DeliveryMode, DeliveryRoute } from '@/types/dairy';
 import {
   Zap,
@@ -49,6 +49,8 @@ export default function AdminOrdersDispatch() {
   } = useDairy();
 
   const [filterMode, setFilterMode] = useState<string>('all');
+  const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'yesterday' | 'custom'>('all');
+  const [customDate, setCustomDate] = useState<string>('');
   const [balanceToast, setBalanceToast] = useState('');
   const [activeTab, setActiveTab] = useState<'orders' | 'routes'>('orders');
   const [selectedInvoiceOrder, setSelectedInvoiceOrder] = useState<Order | null>(null);
@@ -70,10 +72,11 @@ export default function AdminOrdersDispatch() {
   const [manualQuantity, setManualQuantity] = useState(1);
   const [manualSelectedRiderId, setManualSelectedRiderId] = useState(deliveryPartners[0]?.id || '');
 
-  const filteredOrders =
-    filterMode === 'all'
-      ? orders
-      : orders.filter((o) => o.type === filterMode);
+  const filteredOrders = orders.filter((o) => {
+    const modeOk = filterMode === 'all' || o.type === filterMode;
+    const dateOk = matchesOrderDate(o.createdAt, dateFilter, customDate);
+    return modeOk && dateOk;
+  });
 
   const handleNextStatus = (order: Order) => {
     const sequence: OrderStatus[] = ['placed', 'confirmed', 'packing', 'out_for_delivery', 'delivered'];
@@ -211,15 +214,15 @@ export default function AdminOrdersDispatch() {
   return (
     <div className="space-y-6 pb-12">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 sm:p-6 rounded-3xl border border-gray-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-950 text-white p-5 sm:p-7 rounded-3xl shadow-xl">
         <div>
-          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-md">
+          <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 bg-white/10 border border-white/15 px-2.5 py-0.5 rounded-md">
             Dispatch Center
           </span>
-          <h2 className="text-xl sm:text-2xl font-black text-gray-950 mt-1">
+          <h2 className="text-xl sm:text-2xl font-black mt-1.5">
             Live Orders & Route Dispatch
           </h2>
-          <p className="text-xs sm:text-sm text-gray-500">
+          <p className="text-xs sm:text-sm text-emerald-200">
             Real-time status updates sync directly to customer tracking apps
           </p>
         </div>
@@ -347,25 +350,58 @@ export default function AdminOrdersDispatch() {
             </div>
           )}
 
-          {/* Order Type Filter Pills */}
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {[
-              { key: 'all', label: `All Live (${orders.filter(o => o.status !== 'cancelled').length})` },
-              { key: 'instant', label: `⚡ Instant Express (${orders.filter(o => o.type === 'instant' && o.status !== 'cancelled').length})` },
-              { key: 'scheduled', label: `📅 Scheduled (${orders.filter(o => o.type === 'scheduled' && o.status !== 'cancelled').length})` }
-            ].map((f) => (
-              <button
-                key={f.key}
-                onClick={() => setFilterMode(f.key)}
-                className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold shrink-0 transition ${
-                  filterMode === f.key
-                    ? 'bg-emerald-800 text-white shadow-md shadow-emerald-800/20'
-                    : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
+          {/* Date-Wise & Order Type Filter Bar */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-gray-200 shadow-xs">
+            <div className="flex gap-2 overflow-x-auto pb-1 md:pb-0">
+              {[
+                { key: 'all', label: `All Live (${orders.filter(o => o.status !== 'cancelled').length})` },
+                { key: 'instant', label: `⚡ Instant (${orders.filter(o => o.type === 'instant' && o.status !== 'cancelled').length})` },
+                { key: 'scheduled', label: `📅 Scheduled (${orders.filter(o => o.type === 'scheduled' && o.status !== 'cancelled').length})` }
+              ].map((f) => (
+                <button
+                  key={f.key}
+                  onClick={() => setFilterMode(f.key)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition ${
+                    filterMode === f.key
+                      ? 'bg-emerald-800 text-white shadow-sm'
+                      : 'bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Date Filter Controls */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(['all', 'today', 'yesterday'] as const).map((df) => (
+                <button
+                  key={df}
+                  type="button"
+                  onClick={() => {
+                    setDateFilter(df);
+                    setCustomDate('');
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-black capitalize transition ${
+                    dateFilter === df
+                      ? 'bg-amber-500 text-gray-950 shadow-xs'
+                      : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
+                  }`}
+                >
+                  {df === 'all' ? 'All Dates' : df}
+                </button>
+              ))}
+              <input
+                type="date"
+                value={customDate}
+                onChange={(e) => {
+                  setCustomDate(e.target.value);
+                  setDateFilter(e.target.value ? 'custom' : 'all');
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-gray-200 bg-gray-50 text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                title="Filter by specific date"
+              />
+            </div>
           </div>
 
           {/* TWO CLEAR SIDES GRID (LEFT: PENDING/IN-PROGRESS, RIGHT: DELIVERED/COMPLETED) */}

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useDairy } from '@/context/DairyContext';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, matchesOrderDate } from '@/lib/utils';
 import { Order, OrderStatus } from '@/types/dairy';
 import {
   Truck,
@@ -47,6 +47,8 @@ export default function DeliveryBoyPortal() {
 
   // Portal State
   const [activeTab, setActiveTab] = useState<'pending' | 'completed' | 'subscriptions'>('pending');
+  const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'yesterday' | 'custom'>('all');
+  const [customDate, setCustomDate] = useState<string>('');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [otpInput, setOtpInput] = useState('');
   const [otpError, setOtpError] = useState('');
@@ -561,14 +563,50 @@ export default function DeliveryBoyPortal() {
       {/* COMPLETED DELIVERIES FOR THIS RIDER ONLY */}
       {activeTab === 'completed' && (
         <div className="space-y-3">
-          {completedOrders.map((ord) => (
-            <div key={ord.id} className="bg-white p-4 rounded-2xl border border-gray-200 flex items-center justify-between text-xs">
+          {/* Date-Wise Filter Bar */}
+          <div className="bg-white p-3 rounded-2xl border border-gray-200 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-black text-gray-700">Filter by Date:</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(['all', 'today', 'yesterday'] as const).map((df) => (
+                <button
+                  key={df}
+                  type="button"
+                  onClick={() => {
+                    setDateFilter(df);
+                    setCustomDate('');
+                  }}
+                  className={`px-3 py-1 rounded-xl text-xs font-black capitalize transition ${
+                    dateFilter === df
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
+                  }`}
+                >
+                  {df === 'all' ? 'All Dates' : df}
+                </button>
+              ))}
+              <input
+                type="date"
+                value={customDate}
+                onChange={(e) => {
+                  setCustomDate(e.target.value);
+                  setDateFilter(e.target.value ? 'custom' : 'all');
+                }}
+                className="px-2.5 py-1 rounded-xl border border-gray-200 bg-gray-50 text-xs font-bold text-gray-800"
+              />
+            </div>
+          </div>
+
+          {completedOrders
+            .filter((ord) => matchesOrderDate(ord.createdAt, dateFilter, customDate))
+            .map((ord) => (
+            <div key={ord.id} className="bg-white p-4 rounded-2xl border border-gray-200 flex items-center justify-between text-xs shadow-xs">
               <div>
                 <span className="font-black text-gray-950">{ord.id} • {ord.customerName}</span>
                 <p className="text-gray-500">{ord.address}</p>
                 <p className="text-emerald-700 font-bold">
                   {ord.items.map((i) => `${i.productName} (${i.selectedSize})`).join(', ')}
                 </p>
+                <span className="text-[10px] text-gray-400">{ord.createdAt}</span>
               </div>
 
               <div className="text-right">
@@ -582,9 +620,9 @@ export default function DeliveryBoyPortal() {
             </div>
           ))}
 
-          {completedOrders.length === 0 && (
+          {completedOrders.filter((ord) => matchesOrderDate(ord.createdAt, dateFilter, customDate)).length === 0 && (
             <div className="bg-white p-8 text-center rounded-2xl border border-gray-200 text-xs text-gray-500">
-              No completed orders delivered by {currentRider.name} yet today.
+              No completed orders found for the selected date.
             </div>
           )}
         </div>
