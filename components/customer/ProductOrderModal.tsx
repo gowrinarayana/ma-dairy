@@ -22,6 +22,12 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
   const [mode, setMode] = useState<DeliveryMode>(
     defaultMode === 'instant' && !isInstantAvailable ? 'scheduled' : defaultMode
   );
+
+  React.useEffect(() => {
+    if (!isInstantAvailable && mode === 'instant') {
+      setMode('scheduled');
+    }
+  }, [isInstantAvailable, mode]);
   const paymentMethod: 'cod' = 'cod';
   const [authWarning, setAuthWarning] = useState(false);
 

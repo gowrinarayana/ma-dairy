@@ -585,6 +585,16 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
     directItems?: CartItem[]
   ): Order => {
     const sourceItems = directItems && directItems.length > 0 ? directItems : cart;
+
+    if (mode === 'instant' && farmSettings.instantDeliveryAvailable === false) {
+      throw new Error('Instant 35-Min Delivery is currently Not Available.');
+    }
+    if (mode === 'instant' && sourceItems.some((c) => c.product.instantAvailable === false)) {
+      throw new Error('Instant Delivery is Not Available for this product.');
+    }
+    if (sourceItems.some((c) => !c.product.inStock || c.product.stockCount <= 0)) {
+      throw new Error('Selected product is currently Out of Stock.');
+    }
     const total = sourceItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
     const orderItems = sourceItems.map((c) => ({
       productId: c.product.id,
