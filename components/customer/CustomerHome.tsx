@@ -163,8 +163,8 @@ export default function CustomerHome({ onSelectProduct, onNavigateTab }: Custome
           >
             {/* Image Header with Badges */}
             <div 
-              className="relative h-52 w-full bg-gray-100 overflow-hidden cursor-pointer"
-              onClick={() => onSelectProduct(product)}
+              className={`relative h-52 w-full bg-gray-100 overflow-hidden ${product.inStock && product.stockCount > 0 ? 'cursor-pointer' : 'cursor-not-allowed opacity-80'}`}
+              onClick={() => product.inStock && product.stockCount > 0 && onSelectProduct(product)}
             >
               <img
                 src={product.image}
@@ -202,8 +202,8 @@ export default function CustomerHome({ onSelectProduct, onNavigateTab }: Custome
             <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
               <div>
                 <h4 
-                  onClick={() => onSelectProduct(product)}
-                  className="font-black text-base sm:text-lg text-gray-950 cursor-pointer hover:text-emerald-700 transition"
+                  onClick={() => product.inStock && product.stockCount > 0 && onSelectProduct(product)}
+                  className={`font-black text-base sm:text-lg text-gray-950 transition ${product.inStock && product.stockCount > 0 ? 'cursor-pointer hover:text-emerald-700' : 'opacity-75'}`}
                 >
                   {product.name}
                 </h4>

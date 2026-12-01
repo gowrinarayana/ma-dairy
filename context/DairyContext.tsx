@@ -649,14 +649,17 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
     saveState('ma_dairy_orders_v3', updatedOrders);
     dbUpsertOrder(newOrder);
 
-    // Auto-deduct stock from ordered products
+    // Auto-deduct exact volume/liters (or units) from ordered products
     setProducts((prev) => {
       const nextProducts = prev.map((p) => {
-        const orderedQty = orderItems
-          .filter((oi) => oi.productId === p.id)
-          .reduce((sum, oi) => sum + oi.quantity, 0);
-        if (orderedQty > 0) {
-          const nextStock = Math.max(0, p.stockCount - orderedQty);
+        const matchingItems = orderItems.filter((oi) => oi.productId === p.id);
+        if (matchingItems.length > 0) {
+          const orderedVolume = matchingItems.reduce((sum, oi) => {
+            const matchedSize = p.sizeOptions?.find((s) => s.size === oi.selectedSize);
+            const multiplier = matchedSize ? matchedSize.volumeMultiplier : 1;
+            return sum + multiplier * oi.quantity;
+          }, 0);
+          const nextStock = Math.max(0, Number((p.stockCount - orderedVolume).toFixed(2)));
           const updatedProd = { ...p, stockCount: nextStock, inStock: nextStock > 0 };
           dbUpsertProduct(updatedProd);
           return updatedProd;
@@ -865,15 +868,19 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
       return updated;
     });
 
-    // Restore product stock when an active order is cancelled
+    // Restore exact product volume/stock when an active order is cancelled
     if (targetOrder && targetOrder.status !== 'cancelled' && targetOrder.status !== 'delivered') {
       setProducts((prev) => {
         const nextProducts = prev.map((p) => {
-          const restoreQty = targetOrder.items
-            .filter((oi) => oi.productId === p.id)
-            .reduce((sum, oi) => sum + oi.quantity, 0);
-          if (restoreQty > 0) {
-            const updatedProd = { ...p, stockCount: p.stockCount + restoreQty, inStock: true };
+          const matchingItems = targetOrder.items.filter((oi) => oi.productId === p.id);
+          if (matchingItems.length > 0) {
+            const restoreVolume = matchingItems.reduce((sum, oi) => {
+              const matchedSize = p.sizeOptions?.find((s) => s.size === oi.selectedSize);
+              const multiplier = matchedSize ? matchedSize.volumeMultiplier : 1;
+              return sum + multiplier * oi.quantity;
+            }, 0);
+            const nextStock = Number((p.stockCount + restoreVolume).toFixed(2));
+            const updatedProd = { ...p, stockCount: nextStock, inStock: nextStock > 0 };
             dbUpsertProduct(updatedProd);
             return updatedProd;
           }

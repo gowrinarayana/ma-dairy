@@ -56,6 +56,10 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
 
   if (!product) return null;
 
+  const isOutOfStock = !product.inStock || product.stockCount <= 0;
+  const requestedVolume = Number((selectedSizeOption.volumeMultiplier * quantity).toFixed(2));
+  const exceedsStock = !isOutOfStock && requestedVolume > product.stockCount;
+
   const toggleCustomDay = (day: string) => {
     if (customDays.includes(day)) {
       if (customDays.length > 1) {
@@ -67,6 +71,9 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
   };
 
   const handleAction = () => {
+    if (isOutOfStock || exceedsStock) {
+      return;
+    }
     if (mode === 'instant' && !isInstantAvailable) {
       return;
     }
@@ -525,6 +532,25 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
             </div>
           )}
 
+          {/* Out of Stock / Insufficient Stock Warning */}
+          {(isOutOfStock || exceedsStock) && (
+            <div className="bg-rose-50 border-2 border-rose-200 text-rose-900 p-3.5 rounded-2xl text-xs space-y-1">
+              <div className="flex items-center gap-2 font-black">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>
+                  {isOutOfStock
+                    ? 'Product Currently Out of Stock!'
+                    : `Only ${product.stockCount} available in stock (you selected ${requestedVolume}).`}
+                </span>
+              </div>
+              <p className="text-rose-700">
+                {isOutOfStock
+                  ? 'Farm Admin has marked this item Out of Stock. Ordering is disabled.'
+                  : 'Please reduce the size or quantity to match available stock.'}
+              </p>
+            </div>
+          )}
+
           {/* Success Banner */}
           {isSuccess && (
             <div className="bg-emerald-700 text-white p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2 animate-bounce">
@@ -544,7 +570,7 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
           </div>
 
           <button
-            disabled={mode === 'instant' && !isInstantAvailable}
+            disabled={isOutOfStock || exceedsStock || (mode === 'instant' && !isInstantAvailable)}
             onClick={handleAction}
             className="flex-1 py-3.5 px-5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 active:scale-98 text-white font-black text-xs sm:text-sm shadow-lg shadow-emerald-700/25 flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
