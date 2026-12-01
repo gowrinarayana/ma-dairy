@@ -16,6 +16,9 @@ export interface DeliveryPartner {
   vehicleType: 'bike' | 'van';
   status: 'active' | 'on_duty' | 'off_duty';
   assignedRouteId?: string;
+  assignedRouteIds?: string[];
+  isSignedIn?: boolean;
+  lastActiveAt?: string;
   rating: number;
   cashInHand: number;
   totalDeliveriesCompleted: number;
@@ -83,6 +86,7 @@ export interface Order {
   paymentMethod: 'cod' | 'upi';
   status: OrderStatus;
   deliveryOtp: string; // Real generated 4-digit secret OTP customer receives
+  assignedRouteId?: string;
   slot?: DeliverySlot;
   scheduledDate?: string;
   createdAt: string;

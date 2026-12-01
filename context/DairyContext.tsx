@@ -28,6 +28,7 @@ import {
 } from '@/lib/mock-data';
 import { sound } from '@/lib/sound';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { pickBestRiderForOrder } from '@/lib/dispatch-algorithm';
 import {
   dbLoadAll,
   dbSaveSettings,
@@ -159,7 +160,9 @@ interface DairyContextType {
   // Delivery Boy Actions
   markOrderDeliveredByRider: (orderId: string, otpOrNotes?: string, riderId?: string) => void;
   updateRiderDutyStatus: (riderId: string, status: 'active' | 'on_duty' | 'off_duty') => void;
+  setRiderSignInStatus: (riderId: string, isSignedIn: boolean) => void;
   settleRiderCash: (riderId: string) => void;
+  autoBalancePendingOrders: () => number;
 
   // Auto Subscription Dispatch
   generateDailySubscriptionOrders: () => number;
@@ -577,9 +580,7 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
 
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const nowStamp = `${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}, ${nowTime}`;
-    const routeRider =
-      deliveryPartners.find((r) => r.assignedRouteId && r.assignedRouteId === customerProfile.assignedRouteId) ||
-      deliveryPartners[0];
+    const routeRider = pickBestRiderForOrder(customerProfile.assignedRouteId, deliveryPartners, orders);
     const gpsSuffix =
       customerProfile.latitude && customerProfile.longitude
         ? ` [GPS: ${customerProfile.latitude.toFixed(5)},${customerProfile.longitude.toFixed(5)}]`
@@ -596,6 +597,7 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
       paymentMethod,
       status: 'placed',
       deliveryOtp: `${Math.floor(1000 + Math.random() * 9000)}`, // Generated unique 4-digit secret OTP
+      assignedRouteId: customerProfile.assignedRouteId,
       slot: slot || 'morning',
       scheduledDate:
         scheduledDate ||
@@ -1124,6 +1126,63 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const setRiderSignInStatus = (riderId: string, isSignedIn: boolean) => {
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    setDeliveryPartners((prev) => {
+      const updated = prev.map((r) => {
+        if (r.id === riderId) {
+          const next = {
+            ...r,
+            isSignedIn,
+            status: isSignedIn ? ('on_duty' as const) : ('off_duty' as const),
+            lastActiveAt: isSignedIn ? `Signed in at ${nowTime}` : `Signed out at ${nowTime}`
+          };
+          dbUpsertRider(next);
+          return next;
+        }
+        return r;
+      });
+      saveState('ma_dairy_riders_v3', updated);
+      return updated;
+    });
+  };
+
+  const autoBalancePendingOrders = (): number => {
+    if (deliveryPartners.length === 0) return 0;
+    let reassignedCount = 0;
+    const simulatedOrders = orders.map((o) =>
+      o.status !== 'delivered' && o.status !== 'cancelled' ? { ...o, deliveryAgent: undefined } : o
+    );
+
+    const balanced = orders.map((ord) => {
+      if (ord.status === 'delivered' || ord.status === 'cancelled') return ord;
+      const matchedCust = registeredCustomers.find(
+        (c) => c.phone && c.phone.replace(/\D/g, '').slice(-10) === ord.phone.replace(/\D/g, '').slice(-10)
+      );
+      const routeId = ord.assignedRouteId || matchedCust?.assignedRouteId;
+      const bestRider = pickBestRiderForOrder(routeId, deliveryPartners, simulatedOrders);
+      if (!bestRider) return ord;
+
+      const idx = simulatedOrders.findIndex((s) => s.id === ord.id);
+      const nextAgent = {
+        name: bestRider.name,
+        phone: bestRider.phone,
+        vehicleNo: `${bestRider.vehicleNo} (${bestRider.vehicleType === 'van' ? 'Chilled Van' : 'Express Bike'})`
+      };
+      if (idx > -1) {
+        simulatedOrders[idx] = { ...simulatedOrders[idx], deliveryAgent: nextAgent };
+      }
+      reassignedCount++;
+      const nextOrd = { ...ord, assignedRouteId: routeId, deliveryAgent: nextAgent };
+      dbUpsertOrder(nextOrd);
+      return nextOrd;
+    });
+
+    setOrders(balanced);
+    saveState('ma_dairy_orders_v3', balanced);
+    return reassignedCount;
+  };
+
   const generateDailySubscriptionOrders = (): number => {
     const activeSubs = subscriptions.filter((s) => s.status === 'active');
     if (activeSubs.length === 0) return 0;
@@ -1418,7 +1477,9 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
         updateRouteStatus,
         markOrderDeliveredByRider,
         updateRiderDutyStatus,
+        setRiderSignInStatus,
         settleRiderCash,
+        autoBalancePendingOrders,
         generateDailySubscriptionOrders,
         clearAllMockData,
         triggerRealtimeSync

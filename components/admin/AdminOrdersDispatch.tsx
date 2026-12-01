@@ -44,10 +44,12 @@ export default function AdminOrdersDispatch() {
     assignOrderRider,
     cancelOrder,
     deleteOrder,
-    createAdminManualOrder
+    createAdminManualOrder,
+    autoBalancePendingOrders
   } = useDairy();
 
   const [filterMode, setFilterMode] = useState<string>('all');
+  const [balanceToast, setBalanceToast] = useState('');
   const [activeTab, setActiveTab] = useState<'orders' | 'routes'>('orders');
   const [selectedInvoiceOrder, setSelectedInvoiceOrder] = useState<Order | null>(null);
   const [isManualBookingOpen, setIsManualBookingOpen] = useState(false);
@@ -250,7 +252,7 @@ export default function AdminOrdersDispatch() {
               }`}
             >
               <PackageCheck className="w-4 h-4 text-emerald-700" />
-              <span>Live Orders ({orders.length})</span>
+              <span>Live Orders ({orders.filter((o) => o.status !== 'cancelled').length})</span>
             </button>
 
             <button
@@ -271,12 +273,86 @@ export default function AdminOrdersDispatch() {
       {/* LIVE ORDERS VIEW - TWO CLEAR SIDES: ACTIVE/PENDING VS DELIVERED */}
       {activeTab === 'orders' && (
         <div className="space-y-6">
+          {/* Live Rider Telemetry & Smart Auto-Balance Bar */}
+          {deliveryPartners.length > 0 && (
+            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-gray-200 shadow-xs space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-black uppercase tracking-wider text-gray-700 flex items-center gap-2">
+                    <span>Live Rider Fleet Telemetry</span>
+                    <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                      {deliveryPartners.filter((r) => r.isSignedIn).length} Signed In • {deliveryPartners.filter((r) => !r.isSignedIn).length} Signed Out
+                    </span>
+                  </h3>
+                  <p className="text-[11px] text-gray-500">
+                    Real-time online presence and active delivery load per rider
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const count = autoBalancePendingOrders();
+                    setBalanceToast(
+                      count > 0
+                        ? `⚡ Smart Dispatch balanced ${count} pending order(s) across online riders!`
+                        : 'No pending orders to balance.'
+                    );
+                    setTimeout(() => setBalanceToast(''), 3500);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-gray-950 font-black text-xs shadow-sm active:scale-95 transition shrink-0"
+                >
+                  ⚡ Auto-Balance Pending Orders
+                </button>
+              </div>
+
+              {balanceToast && (
+                <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-black">
+                  {balanceToast}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                {deliveryPartners.map((rider) => {
+                  const pendingCount = orders.filter(
+                    (o) => o.status !== 'delivered' && o.status !== 'cancelled' && o.deliveryAgent?.name === rider.name
+                  ).length;
+                  const doneCount = orders.filter(
+                    (o) => o.status === 'delivered' && o.deliveryAgent?.name === rider.name
+                  ).length;
+                  return (
+                    <div
+                      key={rider.id}
+                      className={`px-3 py-2 rounded-2xl border text-xs flex items-center gap-2.5 ${
+                        rider.isSignedIn
+                          ? 'bg-emerald-50/70 border-emerald-200'
+                          : 'bg-gray-50 border-gray-200 opacity-75'
+                      }`}
+                    >
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                          rider.isSignedIn ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'
+                        }`}
+                      />
+                      <div>
+                        <span className="font-black text-gray-900 block leading-tight">{rider.name}</span>
+                        <span className="text-[10px] font-bold text-gray-500">
+                          {rider.isSignedIn ? 'Signed In' : 'Signed Out'} • {pendingCount} Pending • {doneCount} Done
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Order Type Filter Pills */}
-          <div className="flex gap-2">
+          <div className="flex gap-2 overflow-x-auto pb-1">
             {[
-              { key: 'all', label: `All Orders (${orders.length})` },
-              { key: 'instant', label: `⚡ Instant Express (${orders.filter(o => o.type === 'instant').length})` },
-              { key: 'scheduled', label: `📅 Scheduled (${orders.filter(o => o.type === 'scheduled').length})` }
+              { key: 'all', label: `All Live (${orders.filter(o => o.status !== 'cancelled').length})` },
+              { key: 'instant', label: `⚡ Instant Express (${orders.filter(o => o.type === 'instant' && o.status !== 'cancelled').length})` },
+              { key: 'scheduled', label: `📅 Scheduled (${orders.filter(o => o.type === 'scheduled' && o.status !== 'cancelled').length})` }
             ].map((f) => (
               <button
                 key={f.key}

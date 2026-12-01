@@ -35,6 +35,7 @@ export default function DeliveryBoyPortal() {
     deliveryPartners,
     markOrderDeliveredByRider,
     updateRiderDutyStatus,
+    setRiderSignInStatus,
     updateOrderStatus
   } = useDairy();
 
@@ -80,8 +81,15 @@ export default function DeliveryBoyPortal() {
       o.status === 'delivered'
   );
 
-  // Route assigned to this rider
-  const currentRoute = routes.find((r) => r.id === currentRider?.assignedRouteId) || routes[0];
+  // Routes assigned to this rider (supports multi-route)
+  const riderRouteIds =
+    currentRider?.assignedRouteIds && currentRider.assignedRouteIds.length > 0
+      ? currentRider.assignedRouteIds
+      : currentRider?.assignedRouteId
+      ? [currentRider.assignedRouteId]
+      : [];
+  const currentRoutes = routes.filter((r) => riderRouteIds.includes(r.id));
+  const currentRoute = currentRoutes[0] || routes[0];
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,6 +105,7 @@ export default function DeliveryBoyPortal() {
     if (matched) {
       setAuthenticatedRiderId(matched.id);
       localStorage.setItem('ma_dairy_authenticated_rider_id', matched.id);
+      setRiderSignInStatus(matched.id, true);
       triggerConfetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } });
     } else {
       setLoginError('Invalid Username or Password. Please contact farm admin.');
@@ -104,6 +113,9 @@ export default function DeliveryBoyPortal() {
   };
 
   const handleLogout = () => {
+    if (authenticatedRiderId) {
+      setRiderSignInStatus(authenticatedRiderId, false);
+    }
     setAuthenticatedRiderId(null);
     localStorage.removeItem('ma_dairy_authenticated_rider_id');
     setUsernameInput('');
@@ -253,7 +265,12 @@ export default function DeliveryBoyPortal() {
               Rider ID: <strong>{currentRider.username}</strong> • Vehicle: <strong>{currentRider.vehicleNo}</strong> ({currentRider.vehicleType === 'van' ? 'Chilled Van' : 'Express Bike'})
             </p>
             <p className="text-[11px] text-emerald-300">
-              Assigned Route: <strong>{currentRoute?.routeName || 'No Route Assigned'}</strong>
+              Assigned Routes:{' '}
+              <strong>
+                {currentRoutes.length > 0
+                  ? currentRoutes.map((r) => `${r.routeCode} (${r.routeName})`).join(' • ')
+                  : 'No Route Assigned'}
+              </strong>
             </p>
           </div>
         </div>

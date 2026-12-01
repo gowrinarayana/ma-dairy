@@ -105,9 +105,10 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
     }
 
     // Direct Order Confirmation without Basket/Cart!
+    const effectiveSlot = mode === 'scheduled' && scheduledDay === 'today' ? 'evening' : slot;
     const scheduledLabel =
       mode === 'scheduled'
-        ? `${scheduledDay === 'today' ? 'Today Evening' : 'Tomorrow'} (${slot === 'morning' ? '6:00 - 7:30 AM' : '5:30 - 7:00 PM'})`
+        ? `${scheduledDay === 'today' ? 'Today Evening' : 'Tomorrow'} (${effectiveSlot === 'morning' ? '6:00 - 7:30 AM' : '5:30 - 7:00 PM'})`
         : 'Instant Delivery (35 mins)';
 
     const directItem = {
@@ -116,14 +117,14 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
       selectedSize: selectedSizeOption.size,
       unitPrice: currentUnitPrice,
       mode,
-      slot: mode === 'scheduled' ? slot : undefined,
+      slot: mode === 'scheduled' ? effectiveSlot : undefined,
       scheduledDate: scheduledLabel
     };
 
     const newOrder = placeOrder(
       mode,
       paymentMethod,
-      mode === 'scheduled' ? slot : 'morning',
+      mode === 'scheduled' ? effectiveSlot : 'morning',
       scheduledLabel,
       [directItem]
     );
@@ -359,35 +360,44 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
                 </div>
               </div>
 
-              <div>
-                <label className="text-xs font-bold text-gray-700 block mb-1.5">Delivery Slot</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSlot('morning')}
-                    className={`py-2 px-2 rounded-xl text-xs font-bold border flex flex-col items-center gap-0.5 transition ${
-                      slot === 'morning'
-                        ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
-                        : 'bg-white text-gray-700 border-gray-200'
-                    }`}
-                  >
-                    <span>🌅 Morning Slot</span>
-                    <span className="text-[10px] opacity-90 font-normal">6:00 AM - 7:30 AM</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSlot('evening')}
-                    className={`py-2 px-2 rounded-xl text-xs font-bold border flex flex-col items-center gap-0.5 transition ${
-                      slot === 'evening'
-                        ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
-                        : 'bg-white text-gray-700 border-gray-200'
-                    }`}
-                  >
-                    <span>🌆 Evening Slot</span>
-                    <span className="text-[10px] opacity-90 font-normal">5:30 PM - 7:00 PM</span>
-                  </button>
+              {scheduledDay === 'today' ? (
+                <div className="p-3 bg-white rounded-xl border border-emerald-200 flex items-center justify-between text-xs">
+                  <span className="font-bold text-emerald-950">🌆 Today&apos;s Delivery Slot</span>
+                  <span className="font-black text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                    5:30 PM - 7:00 PM
+                  </span>
                 </div>
-              </div>
+              ) : (
+                <div>
+                  <label className="text-xs font-bold text-gray-700 block mb-1.5">Delivery Slot</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSlot('morning')}
+                      className={`py-2 px-2 rounded-xl text-xs font-bold border flex flex-col items-center gap-0.5 transition ${
+                        slot === 'morning'
+                          ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                          : 'bg-white text-gray-700 border-gray-200'
+                      }`}
+                    >
+                      <span>🌅 Morning Slot</span>
+                      <span className="text-[10px] opacity-90 font-normal">6:00 AM - 7:30 AM</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSlot('evening')}
+                      className={`py-2 px-2 rounded-xl text-xs font-bold border flex flex-col items-center gap-0.5 transition ${
+                        slot === 'evening'
+                          ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                          : 'bg-white text-gray-700 border-gray-200'
+                      }`}
+                    >
+                      <span>🌆 Evening Slot</span>
+                      <span className="text-[10px] opacity-90 font-normal">5:30 PM - 7:00 PM</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

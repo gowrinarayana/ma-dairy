@@ -37,7 +37,13 @@ export default function AdminRiders() {
   const [vehicleNo, setVehicleNo] = useState('');
   const [vehicleType, setVehicleType] = useState<'bike' | 'van'>('van');
   const [status, setStatus] = useState<DeliveryPartner['status']>('on_duty');
-  const [assignedRouteId, setAssignedRouteId] = useState('route-1');
+  const [assignedRouteIds, setAssignedRouteIds] = useState<string[]>([]);
+
+  const toggleRouteSelection = (routeId: string) => {
+    setAssignedRouteIds((prev) =>
+      prev.includes(routeId) ? prev.filter((id) => id !== routeId) : [...prev, routeId]
+    );
+  };
 
   const handleOpenAdd = () => {
     setEditingRider(null);
@@ -48,7 +54,7 @@ export default function AdminRiders() {
     setVehicleNo('TS ');
     setVehicleType('bike');
     setStatus('on_duty');
-    setAssignedRouteId(routes[0]?.id || 'route-1');
+    setAssignedRouteIds(routes[0]?.id ? [routes[0].id] : []);
     setIsModalOpen(true);
   };
 
@@ -61,7 +67,13 @@ export default function AdminRiders() {
     setVehicleNo(r.vehicleNo);
     setVehicleType(r.vehicleType);
     setStatus(r.status);
-    setAssignedRouteId(r.assignedRouteId || 'route-1');
+    setAssignedRouteIds(
+      r.assignedRouteIds && r.assignedRouteIds.length > 0
+        ? r.assignedRouteIds
+        : r.assignedRouteId
+        ? [r.assignedRouteId]
+        : []
+    );
     setIsModalOpen(true);
   };
 
@@ -81,7 +93,8 @@ export default function AdminRiders() {
         vehicleNo,
         vehicleType,
         status,
-        assignedRouteId
+        assignedRouteId: assignedRouteIds[0] || undefined,
+        assignedRouteIds
       });
     } else {
       addDeliveryPartner({
@@ -92,7 +105,8 @@ export default function AdminRiders() {
         vehicleNo,
         vehicleType,
         status,
-        assignedRouteId
+        assignedRouteId: assignedRouteIds[0] || undefined,
+        assignedRouteIds
       });
       triggerConfetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
     }
@@ -124,10 +138,44 @@ export default function AdminRiders() {
         </button>
       </div>
 
+      {/* Live Fleet Presence Summary */}
+      {deliveryPartners.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs">
+            <span className="text-[10px] font-black uppercase text-gray-400 block">Total Riders</span>
+            <strong className="text-xl font-black text-gray-950">{deliveryPartners.length}</strong>
+          </div>
+          <div className="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 shadow-xs">
+            <span className="text-[10px] font-black uppercase text-emerald-700 block">Signed In (Online)</span>
+            <strong className="text-xl font-black text-emerald-950">
+              {deliveryPartners.filter((r) => r.isSignedIn).length} Online
+            </strong>
+          </div>
+          <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200 shadow-xs">
+            <span className="text-[10px] font-black uppercase text-gray-500 block">Signed Out (Offline)</span>
+            <strong className="text-xl font-black text-gray-800">
+              {deliveryPartners.filter((r) => !r.isSignedIn).length} Offline
+            </strong>
+          </div>
+          <div className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 shadow-xs">
+            <span className="text-[10px] font-black uppercase text-amber-800 block">Active Pending Load</span>
+            <strong className="text-xl font-black text-amber-950">
+              {orders.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled').length} Drops
+            </strong>
+          </div>
+        </div>
+      )}
+
       {/* Fleet Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {deliveryPartners.map((rider) => {
-          const assignedRoute = routes.find((r) => r.id === rider.assignedRouteId);
+          const riderRouteIds =
+            rider.assignedRouteIds && rider.assignedRouteIds.length > 0
+              ? rider.assignedRouteIds
+              : rider.assignedRouteId
+              ? [rider.assignedRouteId]
+              : [];
+          const assignedRoutes = routes.filter((r) => riderRouteIds.includes(r.id));
           // Calculate currently assigned active deliveries for this specific rider
           const riderAssignedOrders = orders.filter(
             (o) => o.deliveryAgent?.name === rider.name && o.status !== 'delivered' && o.status !== 'cancelled'
@@ -160,15 +208,21 @@ export default function AdminRiders() {
                     </div>
                   </div>
 
-                  <span
-                    className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full ${
-                      rider.status === 'on_duty'
-                        ? 'bg-emerald-100 text-emerald-800 animate-pulse'
-                        : 'bg-gray-100 text-gray-600'
-                    }`}
-                  >
-                    {rider.status === 'on_duty' ? '● On Duty' : '○ Off Duty'}
-                  </span>
+                  <div className="flex flex-col items-end gap-1">
+                    <span
+                      className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full flex items-center gap-1 ${
+                        rider.isSignedIn
+                          ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                          : 'bg-gray-100 text-gray-600 border border-gray-200'
+                      }`}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${rider.isSignedIn ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'}`} />
+                      {rider.isSignedIn ? 'Signed In' : 'Signed Out'}
+                    </span>
+                    <span className="text-[10px] text-gray-400 font-semibold">
+                      {rider.status === 'on_duty' ? '● On Duty' : '○ Off Duty'}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Login Credentials Pill for Admin */}
@@ -201,9 +255,19 @@ export default function AdminRiders() {
                       <span className="text-gray-500">Vehicle:</span>
                       <strong className="text-gray-900">{rider.vehicleNo} ({rider.vehicleType === 'van' ? 'Insulated Van' : 'Express Bike'})</strong>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Assigned Route:</span>
-                      <strong className="text-emerald-900">{assignedRoute?.routeName || 'No Route Assigned'}</strong>
+                    <div className="space-y-1">
+                      <span className="text-gray-500 block">Assigned Routes ({assignedRoutes.length}):</span>
+                      {assignedRoutes.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {assignedRoutes.map((rt) => (
+                            <span key={rt.id} className="text-[10px] font-black text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded-md border border-emerald-200">
+                              {rt.routeCode} • {rt.routeName}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <strong className="text-gray-400">No Routes Assigned</strong>
+                      )}
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">All-Time Delivered:</span>
@@ -379,19 +443,49 @@ export default function AdminRiders() {
                 </div>
               </div>
 
-              <div>
-                <label className="font-bold text-gray-700 block mb-1">Assigned Area Route</label>
-                <select
-                  value={assignedRouteId}
-                  onChange={(e) => setAssignedRouteId(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white"
-                >
-                  {routes.map((rt) => (
-                    <option key={rt.id} value={rt.id}>
-                      {rt.routeName}
-                    </option>
-                  ))}
-                </select>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-gray-700">Assigned Routes (Multi-Select)</label>
+                  {routes.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAssignedRouteIds(
+                          assignedRouteIds.length === routes.length ? [] : routes.map((r) => r.id)
+                        )
+                      }
+                      className="text-[11px] font-black text-emerald-700 hover:underline"
+                    >
+                      {assignedRouteIds.length === routes.length ? 'Clear All' : 'Select All Routes'}
+                    </button>
+                  )}
+                </div>
+                {routes.length === 0 ? (
+                  <p className="text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
+                    No routes created yet. Create routes in Route Dispatch → Delivery Routes.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2 p-2.5 bg-gray-50 border border-gray-200 rounded-xl max-h-36 overflow-y-auto">
+                    {routes.map((rt) => {
+                      const isSelected = assignedRouteIds.includes(rt.id);
+                      return (
+                        <button
+                          key={rt.id}
+                          type="button"
+                          onClick={() => toggleRouteSelection(rt.id)}
+                          className={`px-3 py-1.5 rounded-lg text-[11px] font-black border transition ${
+                            isSelected
+                              ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                              : 'bg-white text-gray-700 border-gray-200 hover:bg-emerald-50'
+                          }`}
+                        >
+                          {isSelected ? '✓ ' : '+ '}
+                          {rt.routeCode} • {rt.routeName}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
