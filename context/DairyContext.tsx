@@ -335,7 +335,7 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
 
             const updated = {
               ...customerProfile,
-              locality: `${suburb}, ${city}`,
+              locality: customerProfile.assignedRouteId ? customerProfile.locality : `${suburb}, ${city}`,
               address: fullAddr,
               latitude,
               longitude,
@@ -352,7 +352,7 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
         // Fallback coordinates
         const fallback = {
           ...customerProfile,
-          locality: `GPS: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`,
+          locality: customerProfile.assignedRouteId ? customerProfile.locality : `GPS: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`,
           address: `Current Location (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`,
           latitude,
           longitude,
