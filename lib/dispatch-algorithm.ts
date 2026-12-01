@@ -1,4 +1,4 @@
-import { DeliveryPartner, Order } from '@/types/dairy';
+import { DeliveryPartner, DeliveryRoute, Order } from '@/types/dairy';
 
 export const riderCoversRoute = (rider: DeliveryPartner, routeId?: string): boolean => {
   if (!routeId) return false;
@@ -25,11 +25,33 @@ export const getRiderPendingCount = (rider: DeliveryPartner, orders: Order[]): n
 };
 
 /**
- * Smart Route-Aware Load-Balancing Dispatch Algorithm:
- * 1. Filters riders assigned to the order's route (falls back to all riders if route has none).
- * 2. Prioritizes Signed-In + On-Duty riders > Signed-In riders > On-Duty riders > Offline riders.
- * 3. Within the highest available tier, picks the rider with the FEWEST pending deliveries
- *    to balance workload evenly across all drivers on the route.
+ * Resolves the exact Route ID from explicit routeId, locality, or address text.
+ */
+export const resolveOrderRouteId = (
+  explicitRouteId: string | undefined,
+  locality: string | undefined,
+  address: string | undefined,
+  routes: DeliveryRoute[]
+): string | undefined => {
+  if (explicitRouteId && routes.some((r) => r.id === explicitRouteId)) {
+    return explicitRouteId;
+  }
+  const haystack = `${locality || ''} ${address || ''}`.toLowerCase();
+  if (!haystack.trim()) return undefined;
+
+  const matched = routes.find(
+    (r) =>
+      haystack.includes(r.routeName.toLowerCase()) ||
+      haystack.includes(r.routeCode.toLowerCase())
+  );
+  return matched?.id;
+};
+
+/**
+ * Smart Area-Based & Load-Balanced Auto-Dispatch Algorithm:
+ * 1. Matches riders assigned to the order's Area / Route.
+ * 2. Prioritizes Signed-In + On-Duty riders > On-Duty riders > Signed-In riders > Active riders.
+ * 3. Balances load evenly by picking the eligible rider with the FEWEST pending deliveries.
  */
 export const pickBestRiderForOrder = (
   routeId: string | undefined,
@@ -43,9 +65,10 @@ export const pickBestRiderForOrder = (
 
   const scoreTier = (r: DeliveryPartner): number => {
     if (r.isSignedIn && r.status === 'on_duty') return 4;
-    if (r.isSignedIn) return 3;
-    if (r.status === 'on_duty') return 2;
-    return 1;
+    if (r.status === 'on_duty') return 3;
+    if (r.isSignedIn) return 2;
+    if (r.status !== 'off_duty') return 1;
+    return 0;
   };
 
   const maxTier = Math.max(...pool.map(scoreTier));

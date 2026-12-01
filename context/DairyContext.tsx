@@ -28,7 +28,7 @@ import {
 } from '@/lib/mock-data';
 import { sound } from '@/lib/sound';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
-import { pickBestRiderForOrder } from '@/lib/dispatch-algorithm';
+import { pickBestRiderForOrder, resolveOrderRouteId, riderCoversRoute } from '@/lib/dispatch-algorithm';
 import {
   dbLoadAll,
   dbSaveSettings,
@@ -580,7 +580,13 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
 
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const nowStamp = `${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}, ${nowTime}`;
-    const routeRider = pickBestRiderForOrder(customerProfile.assignedRouteId, deliveryPartners, orders);
+    const effectiveRouteId = resolveOrderRouteId(
+      customerProfile.assignedRouteId,
+      customerProfile.locality,
+      customerProfile.address,
+      routes
+    );
+    const routeRider = pickBestRiderForOrder(effectiveRouteId, deliveryPartners, orders);
     const gpsSuffix =
       customerProfile.latitude && customerProfile.longitude
         ? ` [GPS: ${customerProfile.latitude.toFixed(5)},${customerProfile.longitude.toFixed(5)}]`
@@ -597,7 +603,7 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
       paymentMethod,
       status: 'placed',
       deliveryOtp: `${Math.floor(1000 + Math.random() * 9000)}`, // Generated unique 4-digit secret OTP
-      assignedRouteId: customerProfile.assignedRouteId,
+      assignedRouteId: effectiveRouteId,
       slot: slot || 'morning',
       scheduledDate:
         scheduledDate ||
@@ -1128,6 +1134,7 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
 
   const setRiderSignInStatus = (riderId: string, isSignedIn: boolean) => {
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const targetRider = deliveryPartners.find((r) => r.id === riderId);
     setDeliveryPartners((prev) => {
       const updated = prev.map((r) => {
         if (r.id === riderId) {
@@ -1145,6 +1152,35 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
       saveState('ma_dairy_riders_v3', updated);
       return updated;
     });
+
+    // When a rider signs in & goes on duty, auto-claim any unassigned orders on their routes
+    if (isSignedIn && targetRider) {
+      setOrders((prev) => {
+        let changed = false;
+        const nextOrders = prev.map((ord) => {
+          if (ord.status !== 'delivered' && ord.status !== 'cancelled' && !ord.deliveryAgent) {
+            const ordRouteId = resolveOrderRouteId(ord.assignedRouteId, ord.address, ord.address, routes);
+            if (!ordRouteId || riderCoversRoute(targetRider, ordRouteId)) {
+              changed = true;
+              const nextOrd = {
+                ...ord,
+                assignedRouteId: ordRouteId,
+                deliveryAgent: {
+                  name: targetRider.name,
+                  phone: targetRider.phone,
+                  vehicleNo: `${targetRider.vehicleNo} (${targetRider.vehicleType === 'van' ? 'Chilled Van' : 'Express Bike'})`
+                }
+              };
+              dbUpsertOrder(nextOrd);
+              return nextOrd;
+            }
+          }
+          return ord;
+        });
+        if (changed) saveState('ma_dairy_orders_v3', nextOrders);
+        return changed ? nextOrders : prev;
+      });
+    }
   };
 
   const autoBalancePendingOrders = (): number => {
