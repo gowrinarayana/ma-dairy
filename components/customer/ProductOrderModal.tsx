@@ -17,7 +17,8 @@ interface ProductOrderModalProps {
 export default function ProductOrderModal({ product, onClose, defaultMode = 'instant' }: ProductOrderModalProps) {
   const router = useRouter();
   const { placeOrder, createSubscription, customerProfile, farmSettings } = useDairy();
-  const isInstantAvailable = farmSettings.instantDeliveryAvailable !== false;
+  const isInstantAvailable =
+    farmSettings.instantDeliveryAvailable !== false && product?.instantAvailable !== false;
   const [mode, setMode] = useState<DeliveryMode>(
     defaultMode === 'instant' && !isInstantAvailable ? 'scheduled' : defaultMode
   );
