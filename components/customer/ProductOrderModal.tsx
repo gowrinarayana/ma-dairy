@@ -45,6 +45,7 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
 
   const [quantity, setQuantity] = useState(1);
   const [slot, setSlot] = useState<DeliverySlot>('morning');
+  const isAfter5PM = new Date().getHours() >= 17;
   const [scheduledDay, setScheduledDay] = useState('tomorrow');
   
   // Subscription settings
@@ -118,10 +119,11 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
     }
 
     // Direct Order Confirmation without Basket/Cart!
-    const effectiveSlot = mode === 'scheduled' && scheduledDay === 'today' ? 'evening' : slot;
+    const effectiveDay = isAfter5PM ? 'tomorrow' : scheduledDay;
+    const effectiveSlot = mode === 'scheduled' && effectiveDay === 'today' ? 'evening' : slot;
     const scheduledLabel =
       mode === 'scheduled'
-        ? `${scheduledDay === 'today' ? 'Today Evening' : 'Tomorrow'} (${effectiveSlot === 'morning' ? '6:00 - 7:30 AM' : '5:30 - 7:00 PM'})`
+        ? `${effectiveDay === 'today' ? 'Today Evening' : 'Tomorrow'} (${effectiveSlot === 'morning' ? '6:00 - 7:30 AM' : '5:30 - 7:00 PM'})`
         : 'Instant Delivery (35 mins)';
 
     const directItem = {
@@ -352,33 +354,35 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
             <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
               <div>
                 <label className="text-xs font-bold text-gray-700 block mb-1.5">Delivery Day</label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className={`grid ${isAfter5PM ? 'grid-cols-1' : 'grid-cols-2'} gap-2`}>
                   <button
                     type="button"
                     onClick={() => setScheduledDay('tomorrow')}
                     className={`py-2 px-3 rounded-xl text-xs font-bold border text-center transition ${
-                      scheduledDay === 'tomorrow'
+                      scheduledDay === 'tomorrow' || isAfter5PM
                         ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
                         : 'bg-white text-gray-700 border-gray-200'
                     }`}
                   >
                     Tomorrow
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setScheduledDay('today')}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold border text-center transition ${
-                      scheduledDay === 'today'
-                        ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
-                        : 'bg-white text-gray-700 border-gray-200'
-                    }`}
-                  >
-                    Today Evening
-                  </button>
+                  {!isAfter5PM && (
+                    <button
+                      type="button"
+                      onClick={() => setScheduledDay('today')}
+                      className={`py-2 px-3 rounded-xl text-xs font-bold border text-center transition ${
+                        scheduledDay === 'today'
+                          ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                          : 'bg-white text-gray-700 border-gray-200'
+                      }`}
+                    >
+                      Today Evening
+                    </button>
+                  )}
                 </div>
               </div>
 
-              {scheduledDay === 'today' ? (
+              {scheduledDay === 'today' && !isAfter5PM ? (
                 <div className="p-3 bg-white rounded-xl border border-emerald-200 flex items-center justify-between text-xs">
                   <span className="font-bold text-emerald-950">🌆 Today&apos;s Delivery Slot</span>
                   <span className="font-black text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
