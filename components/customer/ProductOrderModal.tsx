@@ -16,8 +16,11 @@ interface ProductOrderModalProps {
 
 export default function ProductOrderModal({ product, onClose, defaultMode = 'instant' }: ProductOrderModalProps) {
   const router = useRouter();
-  const { placeOrder, createSubscription, customerProfile } = useDairy();
-  const [mode, setMode] = useState<DeliveryMode>(defaultMode);
+  const { placeOrder, createSubscription, customerProfile, farmSettings } = useDairy();
+  const isInstantAvailable = farmSettings.instantDeliveryAvailable !== false;
+  const [mode, setMode] = useState<DeliveryMode>(
+    defaultMode === 'instant' && !isInstantAvailable ? 'scheduled' : defaultMode
+  );
   const paymentMethod: 'cod' = 'cod';
   const [authWarning, setAuthWarning] = useState(false);
 
@@ -64,6 +67,9 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
   };
 
   const handleAction = () => {
+    if (mode === 'instant' && !isInstantAvailable) {
+      return;
+    }
     if (!hasValidProfile) {
       setAuthWarning(true);
       return;
@@ -538,8 +544,9 @@ export default function ProductOrderModal({ product, onClose, defaultMode = 'ins
           </div>
 
           <button
+            disabled={mode === 'instant' && !isInstantAvailable}
             onClick={handleAction}
-            className="flex-1 py-3.5 px-5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 active:scale-98 text-white font-black text-xs sm:text-sm shadow-lg shadow-emerald-700/25 flex items-center justify-center gap-2 transition"
+            className="flex-1 py-3.5 px-5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 active:scale-98 text-white font-black text-xs sm:text-sm shadow-lg shadow-emerald-700/25 flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {mode === 'instant' && <Zap className="w-4 h-4 fill-amber-300 text-amber-300" />}
             {mode === 'scheduled' && <Calendar className="w-4 h-4" />}

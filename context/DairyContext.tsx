@@ -67,7 +67,8 @@ export const DEFAULT_FARM_SETTINGS: FarmSettings = {
   morningSlotEnd: '07:30 AM',
   eveningSlotStart: '05:30 PM',
   eveningSlotEnd: '07:00 PM',
-  soundAlertsEnabled: true
+  soundAlertsEnabled: true,
+  instantDeliveryAvailable: true
 };
 
 interface DairyContextType {

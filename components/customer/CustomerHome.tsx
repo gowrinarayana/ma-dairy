@@ -22,7 +22,8 @@ interface CustomerHomeProps {
 }
 
 export default function CustomerHome({ onSelectProduct, onNavigateTab }: CustomerHomeProps) {
-  const { products, customerProfile, subscriptions } = useDairy();
+  const { products, customerProfile, subscriptions, farmSettings } = useDairy();
+  const isInstantAvailable = farmSettings.instantDeliveryAvailable !== false;
   const filteredProducts = products;
 
   return (
@@ -250,15 +251,22 @@ export default function CustomerHome({ onSelectProduct, onNavigateTab }: Custome
               ) : (
                 <div className="grid grid-cols-3 gap-2 pt-2 border-t border-gray-100">
                   <button
-                    onClick={() => onSelectProduct(product, 'instant')}
-                    className="py-2.5 px-1.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-black text-xs flex flex-col items-center justify-center gap-0.5 active:scale-95 transition"
-                    title="30-45 Minute Express Delivery"
+                    disabled={!isInstantAvailable}
+                    onClick={() => isInstantAvailable && onSelectProduct(product, 'instant')}
+                    className={`py-2.5 px-1.5 rounded-2xl border font-black text-xs flex flex-col items-center justify-center gap-0.5 transition ${
+                      isInstantAvailable
+                        ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-950 active:scale-95'
+                        : 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed opacity-75'
+                    }`}
+                    title={isInstantAvailable ? '30-45 Minute Express Delivery' : 'Instant Delivery Currently Not Available'}
                   >
                     <div className="flex items-center gap-1">
-                      <Zap className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                      <Zap className={`w-3.5 h-3.5 ${isInstantAvailable ? 'fill-amber-500 text-amber-500' : 'text-gray-400'}`} />
                       <span>Instant</span>
                     </div>
-                    <span className="text-[10px] text-amber-700">35 Mins</span>
+                    <span className={`text-[10px] ${isInstantAvailable ? 'text-amber-700' : 'text-rose-500 font-bold'}`}>
+                      {isInstantAvailable ? '35 Mins' : 'Unavailable'}
+                    </span>
                   </button>
 
                   <button

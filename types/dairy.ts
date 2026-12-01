@@ -196,6 +196,7 @@ export interface FarmSettings {
   eveningSlotStart: string;
   eveningSlotEnd: string;
   soundAlertsEnabled: boolean;
+  instantDeliveryAvailable?: boolean;
 }
 
 export interface CustomerAccount {

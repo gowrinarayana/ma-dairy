@@ -210,6 +210,40 @@ export default function AdminSettings() {
           </div>
         </div>
 
+        {/* Instant Delivery Availability Control */}
+        <div className="bg-white p-6 rounded-3xl border-2 border-amber-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black ${form.instantDeliveryAvailable !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}`}>
+              ⚡
+            </div>
+            <div>
+              <h4 className="font-black text-gray-950 text-sm">Instant 35-Min Delivery Slot Availability</h4>
+              <p className="text-xs text-gray-500">
+                {form.instantDeliveryAvailable !== false
+                  ? 'Currently AVAILABLE — Customers can book Instant 35-min Express orders.'
+                  : 'Currently NOT AVAILABLE — Instant Express booking is disabled for customers.'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const nextVal = form.instantDeliveryAvailable === false;
+              const nextForm = { ...form, instantDeliveryAvailable: nextVal };
+              setForm(nextForm);
+              updateFarmSettings({ instantDeliveryAvailable: nextVal });
+            }}
+            className={`px-4 py-2.5 rounded-xl text-xs font-black transition shrink-0 ${
+              form.instantDeliveryAvailable !== false
+                ? 'bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm'
+                : 'bg-rose-600 hover:bg-rose-700 text-white shadow-sm'
+            }`}
+          >
+            {form.instantDeliveryAvailable !== false ? '🟢 Available (Click to Disable)' : '🔴 Not Available (Click to Enable)'}
+          </button>
+        </div>
+
         {/* Audio Alerts & Notifications */}
         <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-xs flex items-center justify-between">
           <div className="flex items-center gap-3">
