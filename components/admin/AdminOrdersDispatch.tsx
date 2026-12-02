@@ -370,7 +370,8 @@ export default function AdminOrdersDispatch() {
                               </span>
                             ) : (
                               <span className="bg-emerald-100 text-emerald-950 text-[10px] font-black px-2 py-0.5 rounded-full flex items-center gap-1 border border-emerald-300">
-                                <Calendar className="w-3 h-3 text-emerald-700" /> Scheduled
+                                <Calendar className="w-3 h-3 text-emerald-700" />{' '}
+                                {ord.scheduledDate || (ord.slot === 'evening' ? 'Evening (5:30 - 7:00 PM)' : 'Morning (6:00 - 7:30 AM)')}
                               </span>
                             )}
                           </div>

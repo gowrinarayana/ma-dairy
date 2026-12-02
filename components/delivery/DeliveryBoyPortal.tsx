@@ -47,6 +47,7 @@ export default function DeliveryBoyPortal() {
 
   // Portal State
   const [activeTab, setActiveTab] = useState<'pending' | 'completed' | 'subscriptions'>('pending');
+  const [slotFilter, setSlotFilter] = useState<'all' | 'instant' | 'morning' | 'evening'>('all');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'yesterday' | 'custom'>('all');
   const [customDate, setCustomDate] = useState<string>('');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -367,10 +368,42 @@ export default function DeliveryBoyPortal() {
       {/* ACTIVE PENDING DROPS (ONLY ASSIGNED TO THIS RIDER) */}
       {activeTab === 'pending' && (
         <div className="space-y-4">
-          {pendingOrders.map((order) => {
+          {/* Slot Filter Pills */}
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {[
+              { key: 'all', label: `All (${pendingOrders.length})` },
+              { key: 'instant', label: `⚡ Instant (${pendingOrders.filter((o) => o.type === 'instant').length})` },
+              { key: 'morning', label: `🌅 Morning (${pendingOrders.filter((o) => o.type !== 'instant' && o.slot !== 'evening').length})` },
+              { key: 'evening', label: `🌆 Evening (${pendingOrders.filter((o) => o.type !== 'instant' && o.slot === 'evening').length})` }
+            ].map((sf) => (
+              <button
+                key={sf.key}
+                type="button"
+                onClick={() => setSlotFilter(sf.key as 'all' | 'instant' | 'morning' | 'evening')}
+                className={`px-3.5 py-2 rounded-xl text-xs font-black shrink-0 transition ${
+                  slotFilter === sf.key
+                    ? 'bg-emerald-800 text-white shadow-sm'
+                    : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
+                }`}
+              >
+                {sf.label}
+              </button>
+            ))}
+          </div>
+
+          {pendingOrders
+            .filter((o) => {
+              if (slotFilter === 'all') return true;
+              if (slotFilter === 'instant') return o.type === 'instant';
+              if (slotFilter === 'morning') return o.type !== 'instant' && o.slot !== 'evening';
+              if (slotFilter === 'evening') return o.type !== 'instant' && o.slot === 'evening';
+              return true;
+            })
+            .map((order) => {
             const isInstant = order.type === 'instant';
-            const cleanPhone = order.phone.replace(/\D/g, '');
-            const expectedOtp = cleanPhone.slice(-4) || '1234';
+            const scheduleLabel = isInstant
+              ? '⚡ Instant Express (35 Mins)'
+              : order.scheduledDate || (order.slot === 'evening' ? '🌆 Evening (5:30 - 7:00 PM)' : '🌅 Morning (6:00 - 7:30 AM)');
 
             return (
               <div
@@ -391,7 +424,7 @@ export default function DeliveryBoyPortal() {
                         </>
                       ) : (
                         <>
-                          <Calendar className="w-3.5 h-3.5" /> Scheduled Drop
+                          <Calendar className="w-3.5 h-3.5" /> {scheduleLabel}
                         </>
                       )}
                     </span>
@@ -476,8 +509,8 @@ export default function DeliveryBoyPortal() {
 
                 {/* Delivery Action Button */}
                 <div className="flex items-center justify-between pt-2">
-                  <div className="text-[11px] text-gray-400">
-                    Customer OTP hint: <span className="font-mono font-bold text-gray-600">{expectedOtp}</span>
+                  <div className="text-[11px] text-amber-800 font-bold">
+                    🔒 Ask customer for 4-digit Delivery OTP
                   </div>
 
                   <div className="flex items-center gap-2">
