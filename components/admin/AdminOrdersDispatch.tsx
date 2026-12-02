@@ -49,7 +49,7 @@ export default function AdminOrdersDispatch() {
   } = useDairy();
 
   const [filterMode, setFilterMode] = useState<string>('all');
-  const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'yesterday' | 'custom'>('all');
+  const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'tomorrow' | 'yesterday' | 'custom'>('all');
   const [customDate, setCustomDate] = useState<string>('');
   const [balanceToast, setBalanceToast] = useState('');
   const [activeTab, setActiveTab] = useState<'orders' | 'routes'>('orders');
@@ -74,6 +74,9 @@ export default function AdminOrdersDispatch() {
 
   const filteredOrders = orders.filter((o) => {
     const modeOk = filterMode === 'all' || o.type === filterMode;
+    if (dateFilter === 'tomorrow') {
+      return modeOk && isOrderForFutureDate(o);
+    }
     let dateOk = matchesOrderDate(o.createdAt, dateFilter, customDate);
     if (dateFilter === 'today') {
       const isBookedYesterdayForToday =
@@ -306,7 +309,7 @@ export default function AdminOrdersDispatch() {
 
             {/* Date Filter Controls */}
             <div className="flex flex-wrap items-center gap-1.5">
-              {(['all', 'today', 'yesterday'] as const).map((df) => (
+              {(['all', 'today', 'tomorrow', 'yesterday'] as const).map((df) => (
                 <button
                   key={df}
                   type="button"
