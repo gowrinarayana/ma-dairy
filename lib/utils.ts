@@ -54,3 +54,29 @@ export function matchesOrderDate(
 
   return true;
 }
+
+export function isOrderForFutureDate(order: {
+  scheduledDate?: string;
+  createdAt: string;
+}): boolean {
+  if (!order.scheduledDate) return false;
+  const isTomorrowLabel = order.scheduledDate.toLowerCase().includes('tomorrow');
+  if (!isTomorrowLabel) return false;
+  // If it was created today with a "Tomorrow" label, it is for tomorrow (future date).
+  // Once the calendar day rolls over, createdAt is no longer today, so it becomes today's delivery.
+  return matchesOrderDate(order.createdAt, 'today');
+}
+
+export function getEffectiveDeliverySlotLabel(order: {
+  scheduledDate?: string;
+  createdAt: string;
+  slot?: string;
+}): string {
+  if (order.scheduledDate) {
+    if (order.scheduledDate.toLowerCase().includes('tomorrow') && !matchesOrderDate(order.createdAt, 'today')) {
+      return order.scheduledDate.replace(/tomorrow/i, 'Today');
+    }
+    return order.scheduledDate;
+  }
+  return order.slot === 'evening' ? 'Evening (5:30 - 7:00 PM)' : 'Morning (6:00 - 7:30 AM)';
+}

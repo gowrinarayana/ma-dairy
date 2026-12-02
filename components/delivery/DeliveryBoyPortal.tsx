@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useDairy } from '@/context/DairyContext';
-import { formatCurrency, matchesOrderDate } from '@/lib/utils';
+import { formatCurrency, matchesOrderDate, isOrderForFutureDate, getEffectiveDeliverySlotLabel } from '@/lib/utils';
 import { getRiderLoadSummary } from '@/lib/dispatch-algorithm';
 import { Order, OrderStatus } from '@/types/dairy';
 import {
@@ -72,12 +72,13 @@ export default function DeliveryBoyPortal() {
 
   const currentRider = deliveryPartners.find((r) => r.id === authenticatedRiderId);
 
-  // STRICT ISOLATION: Filter ONLY orders assigned to THIS rider
+  // STRICT ISOLATION: Filter ONLY today's orders assigned to THIS rider (exclude future/tomorrow orders)
   const pendingOrders = orders.filter(
     (o) =>
       o.deliveryAgent?.name === currentRider?.name &&
       o.status !== 'delivered' &&
-      o.status !== 'cancelled'
+      o.status !== 'cancelled' &&
+      !isOrderForFutureDate(o)
   );
 
   const completedOrders = orders.filter(
@@ -448,7 +449,7 @@ export default function DeliveryBoyPortal() {
             const isInstant = order.type === 'instant';
             const scheduleLabel = isInstant
               ? '⚡ Instant Express (35 Mins)'
-              : order.scheduledDate || (order.slot === 'evening' ? '🌆 Evening (5:30 - 7:00 PM)' : '🌅 Morning (6:00 - 7:30 AM)');
+              : getEffectiveDeliverySlotLabel(order);
 
             return (
               <div

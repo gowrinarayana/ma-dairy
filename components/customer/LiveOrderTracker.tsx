@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useDairy } from '@/context/DairyContext';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, isOrderForFutureDate, getEffectiveDeliverySlotLabel } from '@/lib/utils';
 import { Order, OrderStatus } from '@/types/dairy';
 import { Zap, Calendar, Phone, CheckCircle2, Circle, Clock, MapPin, Truck, ChevronRight, ShieldCheck, FileText, Share2 } from 'lucide-react';
 import InvoiceModal from '@/components/common/InvoiceModal';
@@ -117,7 +117,7 @@ export default function LiveOrderTracker({ orderId, onSelectOrder }: LiveOrderTr
                   )}
                 </div>
                 <p className="text-xs text-gray-500 mt-1 font-medium">
-                  {selectedOrder.scheduledDate || selectedOrder.createdAt}
+                  {selectedOrder.scheduledDate ? getEffectiveDeliverySlotLabel(selectedOrder) : selectedOrder.createdAt}
                 </p>
               </div>
 
@@ -210,8 +210,8 @@ export default function LiveOrderTracker({ orderId, onSelectOrder }: LiveOrderTr
                 )}
               </div>
 
-              {/* Rider contact */}
-              {selectedOrder.deliveryAgent && (
+              {/* Rider contact - only show on the delivery day, hide for future-date orders */}
+              {selectedOrder.deliveryAgent && !isOrderForFutureDate(selectedOrder) && (
                 <div className="flex items-center justify-between pt-3 border-t border-emerald-200/80 text-xs sm:text-sm">
                   <div>
                     <span className="text-gray-500 text-xs block">Delivery Rider</span>

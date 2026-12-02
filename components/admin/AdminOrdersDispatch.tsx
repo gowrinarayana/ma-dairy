@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useDairy } from '@/context/DairyContext';
-import { formatCurrency, matchesOrderDate } from '@/lib/utils';
+import { formatCurrency, matchesOrderDate, isOrderForFutureDate, getEffectiveDeliverySlotLabel } from '@/lib/utils';
 import { Order, OrderStatus, DeliveryMode, DeliveryRoute } from '@/types/dairy';
 import {
   Zap,
@@ -332,7 +332,9 @@ export default function AdminOrdersDispatch() {
 
           {/* TWO CLEAR SIDES GRID (LEFT: PENDING/IN-PROGRESS, RIGHT: DELIVERED/COMPLETED) */}
           {(() => {
-            const pendingList = filteredOrders.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled');
+            const pendingList = filteredOrders
+              .filter((o) => o.status !== 'delivered' && o.status !== 'cancelled')
+              .sort((a, b) => Number(isOrderForFutureDate(a)) - Number(isOrderForFutureDate(b)));
             const deliveredList = filteredOrders.filter((o) => o.status === 'delivered');
 
             return (
@@ -369,9 +371,9 @@ export default function AdminOrdersDispatch() {
                                 <Zap className="w-3 h-3 fill-amber-600 text-amber-600" /> Express
                               </span>
                             ) : (
-                              <span className="bg-emerald-100 text-emerald-950 text-[10px] font-black px-2 py-0.5 rounded-full flex items-center gap-1 border border-emerald-300">
-                                <Calendar className="w-3 h-3 text-emerald-700" />{' '}
-                                {ord.scheduledDate || (ord.slot === 'evening' ? 'Evening (5:30 - 7:00 PM)' : 'Morning (6:00 - 7:30 AM)')}
+                              <span className={`text-[10px] font-black px-2 py-0.5 rounded-full flex items-center gap-1 border ${isOrderForFutureDate(ord) ? 'bg-indigo-100 text-indigo-950 border-indigo-300' : 'bg-emerald-100 text-emerald-950 border-emerald-300'}`}>
+                                <Calendar className={`w-3 h-3 ${isOrderForFutureDate(ord) ? 'text-indigo-700' : 'text-emerald-700'}`} />{' '}
+                                {getEffectiveDeliverySlotLabel(ord)}
                               </span>
                             )}
                           </div>
