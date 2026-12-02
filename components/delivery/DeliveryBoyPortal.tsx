@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useDairy } from '@/context/DairyContext';
 import { formatCurrency, matchesOrderDate } from '@/lib/utils';
+import { getRiderLoadSummary } from '@/lib/dispatch-algorithm';
 import { Order, OrderStatus } from '@/types/dairy';
 import {
   Truck,
@@ -30,6 +31,7 @@ import { triggerConfetti } from '@/lib/confetti';
 export default function DeliveryBoyPortal() {
   const {
     orders,
+    products,
     subscriptions,
     routes,
     deliveryPartners,
@@ -325,6 +327,49 @@ export default function DeliveryBoyPortal() {
           <strong className="text-2xl font-black text-emerald-800">★ {currentRider.rating}</strong>
         </div>
       </div>
+
+      {/* RIDER VAN / BAG LOAD & MILK NEEDED SUMMARY */}
+      {(() => {
+        const load = getRiderLoadSummary(pendingOrders, products);
+        return (
+          <div className="bg-white rounded-3xl p-4 sm:p-5 border border-emerald-200 shadow-xs space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-md">
+                  Today&apos;s Van / Bag Load
+                </span>
+                <h3 className="font-black text-gray-950 text-sm sm:text-base mt-1">
+                  {load.pendingCount} Assigned Drop{load.pendingCount !== 1 ? 's' : ''} •{' '}
+                  <span className="text-emerald-800">{load.totalMilkLiters} Litres Milk Needed</span>
+                </h3>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] uppercase font-bold text-gray-400 block">COD To Collect</span>
+                <strong className="text-sm sm:text-base font-black text-amber-800">
+                  {formatCurrency(
+                    pendingOrders
+                      .filter((o) => o.paymentMethod === 'cod')
+                      .reduce((sum, o) => sum + o.totalAmount, 0)
+                  )}
+                </strong>
+              </div>
+            </div>
+
+            {load.breakdown.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-2 border-t border-gray-100">
+                {load.breakdown.map((item, idx) => (
+                  <span
+                    key={idx}
+                    className="text-[11px] font-black bg-emerald-50 text-emerald-950 border border-emerald-200 px-2.5 py-1 rounded-xl"
+                  >
+                    🥛 {item.name}: {item.volume}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* NAVIGATION TABS */}
       <div className="flex bg-white p-1.5 rounded-2xl border border-gray-200 shadow-xs">

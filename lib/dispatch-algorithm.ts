@@ -1,4 +1,4 @@
-import { DeliveryPartner, DeliveryRoute, Order } from '@/types/dairy';
+import { DeliveryPartner, DeliveryRoute, Order, Product } from '@/types/dairy';
 
 export const riderCoversRoute = (rider: DeliveryPartner, routeId?: string): boolean => {
   if (!routeId) return false;
@@ -83,4 +83,43 @@ export const pickBestRiderForOrder = (
   });
 
   return sorted[0];
+};
+
+/**
+ * Calculates total milk/volume (in Litres) and per-product breakdown
+ * needed by a rider for their currently assigned pending orders.
+ */
+export const getRiderLoadSummary = (riderOrders: Order[], products: Product[]) => {
+  let totalMilkLiters = 0;
+  const breakdownMap = new Map<string, number>();
+
+  riderOrders.forEach((ord) => {
+    ord.items.forEach((item) => {
+      const prod = products.find((p) => p.id === item.productId);
+      const matchedSize = prod?.sizeOptions?.find((s) => s.size === item.selectedSize);
+      let multiplier = matchedSize ? matchedSize.volumeMultiplier : 1;
+
+      if (!matchedSize && item.selectedSize) {
+        const lower = item.selectedSize.toLowerCase();
+        const num = parseFloat(lower);
+        if (!isNaN(num)) {
+          if (lower.includes('ml')) multiplier = num / 1000;
+          else if (lower.includes('litre') || lower.includes('liter') || lower.includes('l')) multiplier = num;
+        }
+      }
+
+      const vol = Number((multiplier * item.quantity).toFixed(2));
+      if (!prod || prod.category === 'milk') {
+        totalMilkLiters = Number((totalMilkLiters + vol).toFixed(2));
+      }
+      const prev = breakdownMap.get(item.productName) || 0;
+      breakdownMap.set(item.productName, Number((prev + vol).toFixed(2)));
+    });
+  });
+
+  return {
+    pendingCount: riderOrders.length,
+    totalMilkLiters,
+    breakdown: Array.from(breakdownMap.entries()).map(([name, volume]) => ({ name, volume }))
+  };
 };

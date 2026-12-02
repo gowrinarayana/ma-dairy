@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useDairy } from '@/context/DairyContext';
 import { DeliveryPartner } from '@/types/dairy';
 import { formatCurrency } from '@/lib/utils';
+import { getRiderLoadSummary } from '@/lib/dispatch-algorithm';
 import {
   Bike,
   Plus,
@@ -25,7 +26,7 @@ import {
 import { triggerConfetti } from '@/lib/confetti';
 
 export default function AdminRiders() {
-  const { deliveryPartners, orders, addDeliveryPartner, updateDeliveryPartner, deleteDeliveryPartner, settleRiderCash, routes } = useDairy();
+  const { deliveryPartners, orders, products, addDeliveryPartner, updateDeliveryPartner, deleteDeliveryPartner, settleRiderCash, routes } = useDairy();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRider, setEditingRider] = useState<DeliveryPartner | null>(null);
 
@@ -236,17 +237,37 @@ export default function AdminRiders() {
                   </span>
                 </div>
 
-                {/* Real-time Order Counts */}
-                <div className="grid grid-cols-2 gap-2 mt-3 text-xs">
-                  <div className="bg-amber-50/80 border border-amber-200 p-2.5 rounded-2xl">
-                    <span className="text-[10px] text-amber-800 font-black uppercase block">Active Assigned</span>
-                    <strong className="text-base font-black text-amber-950">{riderAssignedOrders.length} Drops</strong>
-                  </div>
-                  <div className="bg-emerald-50/80 border border-emerald-200 p-2.5 rounded-2xl">
-                    <span className="text-[10px] text-emerald-800 font-black uppercase block">Completed Today</span>
-                    <strong className="text-base font-black text-emerald-950">{riderDeliveredToday.length} Done</strong>
-                  </div>
-                </div>
+                {/* Real-time Order Counts & Milk Load */}
+                {(() => {
+                  const riderLoad = getRiderLoadSummary(riderAssignedOrders, products);
+                  return (
+                    <div className="space-y-2 mt-3">
+                      <div className="grid grid-cols-3 gap-2 text-xs">
+                        <div className="bg-amber-50/80 border border-amber-200 p-2 rounded-2xl">
+                          <span className="text-[10px] text-amber-800 font-black uppercase block">Assigned</span>
+                          <strong className="text-sm font-black text-amber-950">{riderAssignedOrders.length} Drops</strong>
+                        </div>
+                        <div className="bg-blue-50/80 border border-blue-200 p-2 rounded-2xl">
+                          <span className="text-[10px] text-blue-800 font-black uppercase block">Milk Needed</span>
+                          <strong className="text-sm font-black text-blue-950">{riderLoad.totalMilkLiters} L</strong>
+                        </div>
+                        <div className="bg-emerald-50/80 border border-emerald-200 p-2 rounded-2xl">
+                          <span className="text-[10px] text-emerald-800 font-black uppercase block">Completed</span>
+                          <strong className="text-sm font-black text-emerald-950">{riderDeliveredToday.length} Done</strong>
+                        </div>
+                      </div>
+                      {riderLoad.breakdown.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {riderLoad.breakdown.map((b, idx) => (
+                            <span key={idx} className="text-[10px] font-bold bg-gray-100 text-gray-800 px-2 py-0.5 rounded-md">
+                              {b.name}: {b.volume}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Info Grid */}
                 <div className="space-y-2 py-3 text-xs">
