@@ -244,6 +244,49 @@ export default function AdminSettings() {
           </button>
         </div>
 
+        {/* Dispatch Engine Mode Control */}
+        <div className="bg-white p-6 rounded-3xl border-2 border-emerald-200 shadow-xs space-y-3">
+          <div>
+            <h4 className="font-black text-gray-950 text-sm">Auto-Dispatch Engine Mode</h4>
+            <p className="text-xs text-gray-500">
+              Choose how new orders are automatically assigned to riders on each route (riders already Out on Ride are skipped).
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setForm({ ...form, dispatchMode: 'load_balance' });
+                updateFarmSettings({ dispatchMode: 'load_balance' });
+              }}
+              className={`p-3.5 rounded-2xl border text-left transition ${
+                (form.dispatchMode || 'load_balance') === 'load_balance'
+                  ? 'bg-emerald-50 border-emerald-700 text-emerald-950 ring-1 ring-emerald-700'
+                  : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <span className="font-black text-xs block">⚖️ Load Balance (Even Split)</span>
+              <span className="text-[11px] opacity-80">Assigns to the online rider with fewest pending orders</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setForm({ ...form, dispatchMode: 'priority' });
+                updateFarmSettings({ dispatchMode: 'priority' });
+              }}
+              className={`p-3.5 rounded-2xl border text-left transition ${
+                form.dispatchMode === 'priority'
+                  ? 'bg-amber-50 border-amber-600 text-amber-950 ring-1 ring-amber-600'
+                  : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <span className="font-black text-xs block">🥇 Priority Queue (1, 2, 3...)</span>
+              <span className="text-[11px] opacity-80">Fills Priority #1 up to Max Capacity, then #2, #3...</span>
+            </button>
+          </div>
+        </div>
+
         {/* Audio Alerts & Notifications */}
         <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-xs flex items-center justify-between">
           <div className="flex items-center gap-3">

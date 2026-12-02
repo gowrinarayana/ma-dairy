@@ -38,6 +38,8 @@ export default function AdminRiders() {
   const [vehicleNo, setVehicleNo] = useState('');
   const [vehicleType, setVehicleType] = useState<'bike' | 'van'>('van');
   const [status, setStatus] = useState<DeliveryPartner['status']>('on_duty');
+  const [priority, setPriority] = useState<number>(1);
+  const [maxCapacity, setMaxCapacity] = useState<number>(15);
   const [assignedRouteIds, setAssignedRouteIds] = useState<string[]>([]);
 
   const toggleRouteSelection = (routeId: string) => {
@@ -55,6 +57,8 @@ export default function AdminRiders() {
     setVehicleNo('TS ');
     setVehicleType('bike');
     setStatus('on_duty');
+    setPriority(deliveryPartners.length + 1);
+    setMaxCapacity(15);
     setAssignedRouteIds(routes[0]?.id ? [routes[0].id] : []);
     setIsModalOpen(true);
   };
@@ -68,6 +72,8 @@ export default function AdminRiders() {
     setVehicleNo(r.vehicleNo);
     setVehicleType(r.vehicleType);
     setStatus(r.status);
+    setPriority(r.priority ?? 1);
+    setMaxCapacity(r.maxCapacity ?? 15);
     setAssignedRouteIds(
       r.assignedRouteIds && r.assignedRouteIds.length > 0
         ? r.assignedRouteIds
@@ -94,6 +100,8 @@ export default function AdminRiders() {
         vehicleNo,
         vehicleType,
         status,
+        priority: Number(priority) || 1,
+        maxCapacity: Number(maxCapacity) || 15,
         assignedRouteId: assignedRouteIds[0] || undefined,
         assignedRouteIds
       });
@@ -106,6 +114,8 @@ export default function AdminRiders() {
         vehicleNo,
         vehicleType,
         status,
+        priority: Number(priority) || 1,
+        maxCapacity: Number(maxCapacity) || 15,
         assignedRouteId: assignedRouteIds[0] || undefined,
         assignedRouteIds
       });
@@ -227,14 +237,19 @@ export default function AdminRiders() {
                 </div>
 
                 {/* Login Credentials Pill for Admin */}
-                <div className="mt-3 bg-slate-50 border border-slate-200 rounded-2xl p-2.5 flex items-center justify-between text-xs">
+                <div className="mt-3 bg-slate-50 border border-slate-200 rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-1.5 text-slate-700">
                     <Lock className="w-3.5 h-3.5 text-slate-500" />
                     <span>Login: <strong className="text-gray-950 font-black">{rider.username || 'rider'}</strong></span>
                   </div>
-                  <span className="text-[11px] font-mono text-slate-500 bg-white px-2 py-0.5 rounded-lg border border-slate-200">
-                    PWD: {rider.password || '123'}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-black bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md">
+                      Prio #{rider.priority ?? 1} • Max {rider.maxCapacity ?? 15}
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-500 bg-white px-2 py-0.5 rounded-lg border border-slate-200">
+                      PWD: {rider.password || '123'}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Real-time Order Counts & Milk Load */}
@@ -461,6 +476,29 @@ export default function AdminRiders() {
                     <option value="van">Insulated Van</option>
                     <option value="bike">Express Bike</option>
                   </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">Priority Rank (1 = First)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={priority}
+                    onChange={(e) => setPriority(Number(e.target.value))}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">Max Capacity (Orders)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={maxCapacity}
+                    onChange={(e) => setMaxCapacity(Number(e.target.value))}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white font-bold"
+                  />
                 </div>
               </div>
 

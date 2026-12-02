@@ -19,6 +19,8 @@ export interface DeliveryPartner {
   assignedRouteIds?: string[];
   isSignedIn?: boolean;
   lastActiveAt?: string;
+  priority?: number;
+  maxCapacity?: number;
   rating: number;
   cashInHand: number;
   totalDeliveriesCompleted: number;
@@ -197,6 +199,7 @@ export interface FarmSettings {
   eveningSlotEnd: string;
   soundAlertsEnabled: boolean;
   instantDeliveryAvailable?: boolean;
+  dispatchMode?: 'load_balance' | 'priority';
 }
 
 export interface CustomerAccount {

@@ -944,6 +944,9 @@
   .border-amber-400 {
     border-color: var(--color-amber-400);
   }
+  .border-amber-600 {
+    border-color: var(--color-amber-600);
+  }
   .border-blue-200 {
     border-color: var(--color-blue-200);
   }
@@ -1927,6 +1930,9 @@
   .ring-amber-100 {
     --tw-ring-color: var(--color-amber-100);
   }
+  .ring-amber-600 {
+    --tw-ring-color: var(--color-amber-600);
+  }
   .ring-emerald-500\/20 {
     --tw-ring-color: color-mix(in srgb, oklch(69.6% 0.17 162.48) 20%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1938,6 +1944,9 @@
     @supports (color: color-mix(in lab, red, red)) {
       --tw-ring-color: color-mix(in oklab, var(--color-emerald-600) 30%, transparent);
     }
+  }
+  .ring-emerald-700 {
+    --tw-ring-color: var(--color-emerald-700);
   }
   .drop-shadow-xl {
     --tw-drop-shadow-size: drop-shadow(0 9px 7px var(--tw-drop-shadow-color, rgb(0 0 0 / 0.1)));

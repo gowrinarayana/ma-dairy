@@ -92,6 +92,8 @@ export const dbLoadAll = async () => {
         assignedRouteIds: Array.isArray(r.assigned_route_ids) ? r.assigned_route_ids : (r.assigned_route_id ? [r.assigned_route_id] : []),
         isSignedIn: Boolean(r.is_signed_in),
         lastActiveAt: r.last_active_at || undefined,
+        priority: Number(r.priority ?? 1),
+        maxCapacity: Number(r.max_capacity ?? 15),
         rating: Number(r.rating || 5),
         cashInHand: Number(r.cash_in_hand || 0),
         totalDeliveriesCompleted: Number(r.total_deliveries_completed || 0)
@@ -264,6 +266,8 @@ export const dbUpsertRider = (r: DeliveryPartner) =>
       assigned_route_ids: r.assignedRouteIds || (r.assignedRouteId ? [r.assignedRouteId] : []),
       is_signed_in: Boolean(r.isSignedIn),
       last_active_at: r.lastActiveAt || null,
+      priority: r.priority ?? 1,
+      max_capacity: r.maxCapacity ?? 15,
       rating: r.rating,
       cash_in_hand: r.cashInHand,
       total_deliveries_completed: r.totalDeliveriesCompleted

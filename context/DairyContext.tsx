@@ -68,7 +68,8 @@ export const DEFAULT_FARM_SETTINGS: FarmSettings = {
   eveningSlotStart: '05:30 PM',
   eveningSlotEnd: '07:00 PM',
   soundAlertsEnabled: true,
-  instantDeliveryAvailable: true
+  instantDeliveryAvailable: true,
+  dispatchMode: 'load_balance'
 };
 
 interface DairyContextType {
@@ -615,7 +616,12 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
       customerProfile.address,
       routes
     );
-    const routeRider = pickBestRiderForOrder(effectiveRouteId, deliveryPartners, orders);
+    const routeRider = pickBestRiderForOrder(
+      effectiveRouteId,
+      deliveryPartners,
+      orders,
+      farmSettings.dispatchMode || 'load_balance'
+    );
     const gpsSuffix =
       customerProfile.latitude && customerProfile.longitude
         ? ` [GPS: ${customerProfile.latitude.toFixed(5)},${customerProfile.longitude.toFixed(5)}]`
@@ -1232,7 +1238,12 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
         (c) => c.phone && c.phone.replace(/\D/g, '').slice(-10) === ord.phone.replace(/\D/g, '').slice(-10)
       );
       const routeId = ord.assignedRouteId || matchedCust?.assignedRouteId;
-      const bestRider = pickBestRiderForOrder(routeId, deliveryPartners, simulatedOrders);
+      const bestRider = pickBestRiderForOrder(
+        routeId,
+        deliveryPartners,
+        simulatedOrders,
+        farmSettings.dispatchMode || 'load_balance'
+      );
       if (!bestRider) return ord;
 
       const idx = simulatedOrders.findIndex((s) => s.id === ord.id);

@@ -47,21 +47,41 @@ export const resolveOrderRouteId = (
   return matched?.id;
 };
 
+export const isRiderOnRide = (rider: DeliveryPartner, orders: Order[]): boolean => {
+  return orders.some(
+    (o) => o.status === 'out_for_delivery' && o.deliveryAgent?.name === rider.name
+  );
+};
+
 /**
- * Smart Area-Based & Load-Balanced Auto-Dispatch Algorithm:
- * 1. Matches riders assigned to the order's Area / Route.
- * 2. Prioritizes Signed-In + On-Duty riders > On-Duty riders > Signed-In riders > Active riders.
- * 3. Balances load evenly by picking the eligible rider with the FEWEST pending deliveries.
+ * Smart Area-Based Dispatch Algorithm supporting 2 Admin-controlled modes:
+ * - 'load_balance': Distributes orders evenly (fewest pending orders first).
+ * - 'priority': Assigns to Priority 1 rider until Max Capacity is reached, then Priority 2, 3...
+ *
+ * Real-World Rule:
+ * - Riders currently OUT ON A RIDE ('out_for_delivery') are excluded from new auto-assignments.
+ * - Riders at or above their `maxCapacity` are skipped for the next eligible rider.
  */
 export const pickBestRiderForOrder = (
   routeId: string | undefined,
   riders: DeliveryPartner[],
-  existingOrders: Order[]
+  existingOrders: Order[],
+  dispatchMode: 'load_balance' | 'priority' = 'load_balance'
 ): DeliveryPartner | undefined => {
   if (riders.length === 0) return undefined;
 
   const routeRiders = routeId ? riders.filter((r) => riderCoversRoute(r, routeId)) : [];
-  const pool = routeRiders.length > 0 ? routeRiders : riders;
+  const basePool = routeRiders.length > 0 ? routeRiders : riders;
+
+  // Exclude riders who are already out on a delivery ride
+  const notOnRidePool = basePool.filter((r) => !isRiderOnRide(r, existingOrders));
+  const activePool = notOnRidePool.length > 0 ? notOnRidePool : basePool;
+
+  // Exclude riders who reached their maxCapacity
+  const underCapacityPool = activePool.filter(
+    (r) => getRiderPendingCount(r, existingOrders) < (r.maxCapacity ?? 15)
+  );
+  const pool = underCapacityPool.length > 0 ? underCapacityPool : activePool;
 
   const scoreTier = (r: DeliveryPartner): number => {
     if (r.isSignedIn && r.status === 'on_duty') return 4;
@@ -75,6 +95,10 @@ export const pickBestRiderForOrder = (
   const topTierPool = pool.filter((r) => scoreTier(r) === maxTier);
 
   const sorted = [...topTierPool].sort((a, b) => {
+    if (dispatchMode === 'priority') {
+      const prioDiff = (a.priority ?? 99) - (b.priority ?? 99);
+      if (prioDiff !== 0) return prioDiff;
+    }
     const loadDiff = getRiderPendingCount(a, existingOrders) - getRiderPendingCount(b, existingOrders);
     if (loadDiff !== 0) return loadDiff;
     const completedDiff = a.totalDeliveriesCompleted - b.totalDeliveriesCompleted;
