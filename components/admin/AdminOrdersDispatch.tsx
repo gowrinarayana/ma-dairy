@@ -72,8 +72,27 @@ export default function AdminOrdersDispatch() {
   const [manualQuantity, setManualQuantity] = useState(1);
   const [manualSelectedRiderId, setManualSelectedRiderId] = useState(deliveryPartners[0]?.id || '');
 
+  const isMorningOrder = (o: Order) =>
+    o.type === 'scheduled' &&
+    (o.slot === 'morning' ||
+      o.scheduledDate?.toLowerCase().includes('6:00') ||
+      o.scheduledDate?.toLowerCase().includes('morning'));
+
+  const isEveningOrder = (o: Order) =>
+    o.type === 'scheduled' &&
+    (o.slot === 'evening' ||
+      o.scheduledDate?.toLowerCase().includes('5:30') ||
+      o.scheduledDate?.toLowerCase().includes('evening'));
+
   const filteredOrders = orders.filter((o) => {
-    const modeOk = filterMode === 'all' || o.type === filterMode;
+    const modeOk =
+      filterMode === 'all'
+        ? true
+        : filterMode === 'morning'
+        ? isMorningOrder(o)
+        : filterMode === 'evening'
+        ? isEveningOrder(o)
+        : o.type === filterMode;
     if (dateFilter === 'tomorrow') {
       return modeOk && isOrderForFutureDate(o);
     }
@@ -291,7 +310,8 @@ export default function AdminOrdersDispatch() {
               {[
                 { key: 'all', label: `All Live (${orders.filter(o => o.status !== 'cancelled').length})` },
                 { key: 'instant', label: `⚡ Instant (${orders.filter(o => o.type === 'instant' && o.status !== 'cancelled').length})` },
-                { key: 'scheduled', label: `📅 Scheduled (${orders.filter(o => o.type === 'scheduled' && o.status !== 'cancelled').length})` }
+                { key: 'morning', label: `🌅 Morning (${orders.filter(o => isMorningOrder(o) && o.status !== 'cancelled').length})` },
+                { key: 'evening', label: `🌆 Evening (${orders.filter(o => isEveningOrder(o) && o.status !== 'cancelled').length})` }
               ].map((f) => (
                 <button
                   key={f.key}
@@ -346,7 +366,37 @@ export default function AdminOrdersDispatch() {
               .sort((a, b) => Number(isOrderForFutureDate(a)) - Number(isOrderForFutureDate(b)));
             const deliveredList = filteredOrders.filter((o) => o.status === 'delivered');
 
+            // Aggregate total items needed for pending dispatch
+            const itemTotals: Record<string, number> = {};
+            pendingList.forEach((ord) => {
+              ord.items.forEach((it) => {
+                const key = `${it.productName} (${it.selectedSize})`;
+                itemTotals[key] = (itemTotals[key] || 0) + it.quantity;
+              });
+            });
+            const itemEntries = Object.entries(itemTotals);
+
             return (
+              <>
+                {pendingList.length > 0 && (
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-black text-emerald-950 uppercase tracking-wider">
+                        📦 Dispatch Stock Needed ({pendingList.length} Orders):
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {itemEntries.map(([label, qty]) => (
+                        <span
+                          key={label}
+                          className="bg-white border border-emerald-300 text-emerald-950 text-xs font-black px-2.5 py-1 rounded-xl shadow-2xs"
+                        >
+                          {label}: <span className="text-emerald-700">×{qty}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                 {/* LEFT SIDE: PENDING & ACTIVE IN-PROGRESS DISPATCH */}
                 <div className="space-y-4">
@@ -597,6 +647,7 @@ export default function AdminOrdersDispatch() {
                   </div>
                 </div>
               </div>
+              </>
             );
           })()}
         </div>
