@@ -74,7 +74,13 @@ export default function AdminOrdersDispatch() {
 
   const filteredOrders = orders.filter((o) => {
     const modeOk = filterMode === 'all' || o.type === filterMode;
-    const dateOk = matchesOrderDate(o.createdAt, dateFilter, customDate);
+    let dateOk = matchesOrderDate(o.createdAt, dateFilter, customDate);
+    if (dateFilter === 'today') {
+      const isBookedYesterdayForToday =
+        Boolean(o.scheduledDate?.toLowerCase().includes('tomorrow')) &&
+        matchesOrderDate(o.createdAt, 'yesterday');
+      dateOk = (dateOk && !isOrderForFutureDate(o)) || isBookedYesterdayForToday;
+    }
     return modeOk && dateOk;
   });
 
