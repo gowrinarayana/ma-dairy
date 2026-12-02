@@ -102,30 +102,35 @@ export default function LiveOrderTracker({ orderId, onSelectOrder }: LiveOrderTr
           {/* LEFT COLUMN: Real-time Status & Stepper Milestones */}
           <div className="lg:col-span-7 bg-white rounded-3xl border border-gray-200 shadow-xs p-6 space-y-6">
             {/* Order Title Banner */}
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-              <div>
-                <div className="flex items-center gap-2.5">
-                  <span className="font-black text-lg text-gray-950">{selectedOrder.id}</span>
-                  {selectedOrder.type === 'instant' ? (
-                    <span className="bg-amber-100 text-amber-950 text-xs font-black px-2.5 py-0.5 rounded-full flex items-center gap-1 border border-amber-300">
-                      <Zap className="w-3 h-3 fill-amber-600 text-amber-600" /> 35-Min Express
-                    </span>
-                  ) : (
-                    <span className="bg-emerald-100 text-emerald-950 text-xs font-black px-2.5 py-0.5 rounded-full flex items-center gap-1 border border-emerald-300">
-                      <Calendar className="w-3 h-3 text-emerald-700" /> Scheduled Delivery
-                    </span>
-                  )}
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-gray-100">
+              <div className="min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-black text-lg text-gray-950">{selectedOrder.id}</span>
+                    {selectedOrder.type === 'instant' ? (
+                      <span className="bg-amber-100 text-amber-950 text-xs font-black px-2.5 py-0.5 rounded-full flex items-center gap-1 border border-amber-300">
+                        <Zap className="w-3 h-3 fill-amber-600 text-amber-600" /> 35-Min Express
+                      </span>
+                    ) : (
+                      <span className="bg-emerald-100 text-emerald-950 text-xs font-black px-2.5 py-0.5 rounded-full flex items-center gap-1 border border-emerald-300">
+                        <Calendar className="w-3 h-3 text-emerald-700" /> Scheduled Delivery
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-xl font-black text-emerald-950 sm:hidden shrink-0">
+                    {formatCurrency(selectedOrder.totalAmount)}
+                  </span>
                 </div>
                 <p className="text-xs text-gray-500 mt-1 font-medium">
                   {selectedOrder.scheduledDate ? getEffectiveDeliverySlotLabel(selectedOrder) : selectedOrder.createdAt}
                 </p>
               </div>
 
-              <div className="text-right flex flex-col items-end gap-1.5">
-                <span className="text-xl font-black text-emerald-950">
+              <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1.5">
+                <span className="hidden sm:inline text-xl font-black text-emerald-950">
                   {formatCurrency(selectedOrder.totalAmount)}
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     onClick={() => handleShareWhatsApp(selectedOrder)}
                     className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition shadow-xs"
