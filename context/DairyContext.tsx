@@ -86,6 +86,7 @@ interface DairyContextType {
   feedStock: FeedStockItem[];
   routes: DeliveryRoute[];
   deliveryPartners: DeliveryPartner[];
+  registeredCustomers: any[];
   activeDeliveryPartnerId: string;
   setActiveDeliveryPartnerId: (id: string) => void;
   cart: CartItem[];
@@ -1502,6 +1503,7 @@ export function DairyProvider({ children }: { children: React.ReactNode }) {
         feedStock,
         routes,
         deliveryPartners,
+        registeredCustomers,
         activeDeliveryPartnerId,
         setActiveDeliveryPartnerId,
         cart,

@@ -35,6 +35,7 @@ export default function AdminSidebar() {
     { href: '/admin/orders', label: 'Route Dispatch', icon: Truck },
     { href: '/admin/subscriptions', label: 'Customer Subscriptions', icon: CalendarCheck2, badge: activeSubsCount },
     { href: '/admin/riders', label: 'Fleet & Delivery Boys', icon: Bike },
+    { href: '/admin/customers', label: 'Customers & Orders', icon: Users },
     { href: '/admin/products', label: 'Products & Pricing', icon: Package },
     { href: '/admin/yield', label: 'Milking Harvest & QC', icon: Milk },
     { href: '/admin/cattle', label: 'Cattle Herd (RFID)', icon: () => <span className="text-base leading-none">🐄</span> },

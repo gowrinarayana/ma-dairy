@@ -21,22 +21,65 @@ import {
 } from 'lucide-react';
 import { triggerConfetti } from '@/lib/confetti';
 
-const MILK_VOLUME_STEPS = [
-  { size: '250 ml', volumeMultiplier: 0.25 },
-  { size: '500 ml', volumeMultiplier: 0.5 },
-  { size: '750 ml', volumeMultiplier: 0.75 },
-  { size: '1 Litre', volumeMultiplier: 1.0 },
-  { size: '1.25 Litres', volumeMultiplier: 1.25 },
-  { size: '1.5 Litres', volumeMultiplier: 1.5 },
-  { size: '1.75 Litres', volumeMultiplier: 1.75 },
-  { size: '2 Litres', volumeMultiplier: 2.0 },
-  { size: '2.5 Litres', volumeMultiplier: 2.5 },
-  { size: '3 Litres', volumeMultiplier: 3.0 },
-];
+type UnitMode = 'liters' | 'kg' | 'dozen' | 'pieces';
 
-const generateMilkSizesFrom1L = (oneLiterPrice: number): ProductSizeOption[] => {
-  const safePrice = Math.max(0, Number(oneLiterPrice) || 0);
-  return MILK_VOLUME_STEPS.map((step) => ({
+const UNIT_PRESETS: Record<UnitMode, { label: string; unitLabel: string; baseLabel: string; steps: { size: string; volumeMultiplier: number }[] }> = {
+  liters: {
+    label: 'Litres / ml (250ml - 3L)',
+    unitLabel: 'Per Litre (Choose 250ml to 3L)',
+    baseLabel: '1 Litre Price (₹) *',
+    steps: [
+      { size: '250 ml', volumeMultiplier: 0.25 },
+      { size: '500 ml', volumeMultiplier: 0.5 },
+      { size: '750 ml', volumeMultiplier: 0.75 },
+      { size: '1 Litre', volumeMultiplier: 1.0 },
+      { size: '1.25 Litres', volumeMultiplier: 1.25 },
+      { size: '1.5 Litres', volumeMultiplier: 1.5 },
+      { size: '1.75 Litres', volumeMultiplier: 1.75 },
+      { size: '2 Litres', volumeMultiplier: 2.0 },
+      { size: '2.5 Litres', volumeMultiplier: 2.5 },
+      { size: '3 Litres', volumeMultiplier: 3.0 },
+    ],
+  },
+  kg: {
+    label: 'Kg / Grams (250g - 5Kg)',
+    unitLabel: 'Per Kg (Choose 250g to 5Kg)',
+    baseLabel: '1 Kg Price (₹) *',
+    steps: [
+      { size: '250 grams', volumeMultiplier: 0.25 },
+      { size: '500 grams', volumeMultiplier: 0.5 },
+      { size: '1 Kg', volumeMultiplier: 1.0 },
+      { size: '2 Kg', volumeMultiplier: 2.0 },
+      { size: '5 Kg', volumeMultiplier: 5.0 },
+    ],
+  },
+  dozen: {
+    label: 'Dozen (6 pcs - 3 Dozen)',
+    unitLabel: 'Per Dozen (12 pcs)',
+    baseLabel: '1 Dozen Price (₹) *',
+    steps: [
+      { size: '6 Pieces (Half Dozen)', volumeMultiplier: 0.5 },
+      { size: '1 Dozen (12 pcs)', volumeMultiplier: 1.0 },
+      { size: '2 Dozen (24 pcs)', volumeMultiplier: 2.0 },
+      { size: '3 Dozen (36 pcs)', volumeMultiplier: 3.0 },
+    ],
+  },
+  pieces: {
+    label: 'Pieces / Nos (1 - 10 pcs)',
+    unitLabel: 'Per Piece / No',
+    baseLabel: '1 Piece / No Price (₹) *',
+    steps: [
+      { size: '1 Piece', volumeMultiplier: 1 },
+      { size: '2 Pieces', volumeMultiplier: 2 },
+      { size: '5 Pieces', volumeMultiplier: 5 },
+      { size: '10 Pieces', volumeMultiplier: 10 },
+    ],
+  },
+};
+
+const generateSizesByUnit = (mode: UnitMode, basePrice: number): ProductSizeOption[] => {
+  const safePrice = Math.max(0, Number(basePrice) || 0);
+  return UNIT_PRESETS[mode].steps.map((step) => ({
     size: step.size,
     volumeMultiplier: step.volumeMultiplier,
     price: Math.round(safePrice * step.volumeMultiplier),
@@ -56,6 +99,7 @@ export default function AdminProducts() {
   const [name, setName] = useState('');
   const [teluguName, setTeluguName] = useState('');
   const [category, setCategory] = useState<Product['category']>('milk');
+  const [unitMode, setUnitMode] = useState<UnitMode>('liters');
   const [price, setPrice] = useState<number>(85);
   const [unit, setUnit] = useState('1 Litre Pouch');
   const [image, setImage] = useState('');
@@ -69,7 +113,7 @@ export default function AdminProducts() {
   const [badgesInput, setBadgesInput] = useState('A2 Certified, Farm Fresh');
   
   // Size options for custom sizing
-  const [sizesList, setSizesList] = useState<ProductSizeOption[]>(() => generateMilkSizesFrom1L(85));
+  const [sizesList, setSizesList] = useState<ProductSizeOption[]>(() => generateSizesByUnit('liters', 85));
 
   const categories = [
     { key: 'all', label: 'All Items' },
@@ -106,7 +150,8 @@ export default function AdminProducts() {
     setInStock(true);
     setInstantAvailable(true);
     setBadgesInput('A2 Certified, Zero Preservatives');
-    setSizesList(generateMilkSizesFrom1L(85));
+    setUnitMode('liters');
+    setSizesList(generateSizesByUnit('liters', 85));
     setIsModalOpen(true);
   };
 
@@ -424,7 +469,7 @@ export default function AdminProducts() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
                   <label className="text-xs font-bold text-gray-700 block mb-1">Category</label>
                   <select
@@ -433,8 +478,17 @@ export default function AdminProducts() {
                       const nextCat = e.target.value as Product['category'];
                       setCategory(nextCat);
                       if (nextCat === 'milk') {
-                        setSizesList(generateMilkSizesFrom1L(price));
-                        setUnit('Per Litre (Choose 250ml to 3L)');
+                        setUnitMode('liters');
+                        setSizesList(generateSizesByUnit('liters', price));
+                        setUnit(UNIT_PRESETS.liters.unitLabel);
+                      } else if (nextCat === 'eggs') {
+                        setUnitMode('dozen');
+                        setSizesList(generateSizesByUnit('dozen', price));
+                        setUnit(UNIT_PRESETS.dozen.unitLabel);
+                      } else if (nextCat === 'paneer' || nextCat === 'ghee' || nextCat === 'curd' || nextCat === 'butter' || nextCat === 'sweets') {
+                        setUnitMode('kg');
+                        setSizesList(generateSizesByUnit('kg', price));
+                        setUnit(UNIT_PRESETS.kg.unitLabel);
                       }
                     }}
                     className="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white"
@@ -445,12 +499,34 @@ export default function AdminProducts() {
                     <option value="curd">Curd & Buttermilk</option>
                     <option value="butter">Butter</option>
                     <option value="sweets">Farm Sweets</option>
+                    <option value="eggs">Desi Eggs</option>
+                    <option value="other">Other Farm Produce</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-gray-700 block mb-1">Unit Pricing Mode *</label>
+                  <select
+                    value={unitMode}
+                    onChange={(e) => {
+                      const nextMode = e.target.value as UnitMode;
+                      setUnitMode(nextMode);
+                      setUnit(UNIT_PRESETS[nextMode].unitLabel);
+                      setSizesList(generateSizesByUnit(nextMode, price));
+                    }}
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-emerald-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-emerald-50/40 font-bold text-emerald-950"
+                  >
+                    {(Object.keys(UNIT_PRESETS) as UnitMode[]).map((k) => (
+                      <option key={k} value={k}>
+                        {UNIT_PRESETS[k].label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
                 <div>
                   <label className="text-xs font-bold text-gray-700 block mb-1">
-                    {category === 'milk' ? '1 Litre Price (₹) *' : 'Base Price (₹) *'}
+                    {UNIT_PRESETS[unitMode].baseLabel}
                   </label>
                   <input
                     type="number"
@@ -460,17 +536,13 @@ export default function AdminProducts() {
                     onChange={(e) => {
                       const nextPrice = Number(e.target.value);
                       setPrice(nextPrice);
-                      if (category === 'milk') {
-                        setSizesList(generateMilkSizesFrom1L(nextPrice));
-                      }
+                      setSizesList(generateSizesByUnit(unitMode, nextPrice));
                     }}
                     className="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                   />
-                  {category === 'milk' && (
-                    <span className="text-[10px] font-bold text-emerald-700 block mt-1">
-                      ⚡ Auto-updates 250ml to 3L prices below
-                    </span>
-                  )}
+                  <span className="text-[10px] font-bold text-emerald-700 block mt-1">
+                    ⚡ Auto-calculates all {unitMode} variants below
+                  </span>
                 </div>
 
                 <div>

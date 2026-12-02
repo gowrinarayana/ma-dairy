@@ -12,7 +12,8 @@ import {
   Wheat,
   Settings,
   CalendarCheck2,
-  Bike
+  Bike,
+  Users
 } from 'lucide-react';
 
 export default function AdminNav() {
@@ -26,6 +27,7 @@ export default function AdminNav() {
     { href: '/admin/orders', label: 'Route Dispatch', icon: Truck },
     { href: '/admin/subscriptions', label: 'Subscriptions', icon: CalendarCheck2, badge: activeSubsCount },
     { href: '/admin/riders', label: 'Delivery Boys', icon: Bike },
+    { href: '/admin/customers', label: 'Customers', icon: Users },
     { href: '/admin/products', label: 'Products & Catalog', icon: Package },
     { href: '/admin/yield', label: 'Milking Harvest', icon: Milk },
     { href: '/admin/cattle', label: 'Cattle Herd', icon: () => <span className="text-base leading-none">🐄</span> },

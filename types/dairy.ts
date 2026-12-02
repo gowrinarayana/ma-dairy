@@ -34,7 +34,7 @@ export interface Product {
   id: string;
   name: string;
   teluguName?: string;
-  category: 'milk' | 'ghee' | 'paneer' | 'curd' | 'butter' | 'sweets';
+  category: 'milk' | 'ghee' | 'paneer' | 'curd' | 'butter' | 'sweets' | 'eggs' | 'other';
   price: number; // base price (usually 1 Litre or default size)
   unit: string;
   image: string;
