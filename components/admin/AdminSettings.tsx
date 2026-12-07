@@ -310,44 +310,6 @@ export default function AdminSettings() {
           </label>
         </div>
 
-        {/* Danger Zone: Wipe All Mock Data */}
-        <div className="bg-rose-50/70 border-2 border-rose-200 p-6 rounded-3xl space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="font-black text-rose-950 text-sm">Database State: Fresh Clean Mode</h4>
-              <p className="text-xs text-rose-700">Wipe all cached mock orders, cattle, products, routes & customer accounts from local storage</p>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-            <p className="text-xs text-rose-800">
-              Click this if your browser is still showing old cached mock records.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                if (window.confirm('Are you sure you want to completely clear all cached mock data? This will reset all tables to 0 items.')) {
-                  clearAllMockData();
-                  setDataWipedSuccess(true);
-                  setTimeout(() => setDataWipedSuccess(false), 3000);
-                }
-              }}
-              className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black shadow-sm transition active:scale-95"
-            >
-              Clear All Data (0 Records)
-            </button>
-          </div>
-
-          {dataWipedSuccess && (
-            <p className="text-xs font-black text-rose-700 bg-rose-100 p-2.5 rounded-xl border border-rose-300">
-              ✓ All local storage & mock data cleared! The app is now in a 100% clean production state.
-            </p>
-          )}
-        </div>
-
         {/* Submit Bar */}
         <div className="flex justify-end pt-2">
           <button
